@@ -148,17 +148,16 @@ describe("settings mapping", () => {
     expect(malformed.whatsappNumber).toBeNull();
   });
 
-  it("throws a server AppError for malformed settings", () => {
-    for (const value of [
-      null,
-      { ...settings, data: null },
-      { ...settings, data: {} },
-      { ...settings, data: { company_sizes: [{ id: "1", size: 10 }] } },
-      { ...settings, data: { company_sizes: [{ id: 1 }] } },
-      { ...settings, code: 422 },
-    ]) {
-      expect(() => mapSettings(value)).toThrow(new AppError("server"));
-    }
+  it("maps settings without validating the response envelope or status code", () => {
+    expect(mapSettings({ ...settings, code: 422 })).toMatchObject({
+      companySizes: [{ id: "1", size: 10 }, { id: "2", size: 20 }],
+    });
+    expect(mapSettings(null)).toMatchObject({
+      companySizes: [],
+      isVip: false,
+      vipPackages: null,
+      whatsappNumber: null,
+    });
   });
 });
 

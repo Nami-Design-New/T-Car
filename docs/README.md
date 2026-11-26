@@ -558,6 +558,12 @@ HTML smoke in both locales pass; the
 account profile redirects guests to sign-in and an unknown car ID renders
 `NEXT_NOT_FOUND`. Authenticated VIP response rendering remains unverified.
 
+**Settings API DTO tolerance fraction (2026-11-26, branch `development`):**
+Removed the endpoint's response-envelope, status-code, and company-size DTO
+guards. The mapper now defaults missing settings data and company sizes, while
+field-level mapping continues to omit unusable optional values. Focused settings
+API tests pass; the full suite and production build were not run by request.
+
 **My Account VIP banner fraction (2026-11-26, branch `feature/rewards-tiers`,
 commit `cb7bf07`), done:** The account sections read personalized VIP
 settings on the server and show the reference banner above their navigation when

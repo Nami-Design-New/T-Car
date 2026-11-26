@@ -1,7 +1,5 @@
 import "server-only";
-import { isApiEnvelope, type ApiEnvelope } from "@/services/http/envelope";
 import { serverHttp } from "@/services/http/server";
-import { AppError } from "@/shared/lib/errors";
 import type {
   AppSettings,
   BookingType,
@@ -14,22 +12,13 @@ export interface SettingsApi {
   getSettings(): Promise<AppSettings>;
 }
 
-interface CompanySizeDto {
-  id: number;
-  size: number;
+interface SettingsData {
+  company_sizes?: { id: number; size: number }[];
+  [field: string]: unknown;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
-
-function isCompanySizeDto(value: unknown): value is CompanySizeDto {
-  return (
-    isRecord(value) &&
-    typeof value.id === "number" &&
-    Number.isInteger(value.id) &&
-    typeof value.size === "number" &&
-    Number.isFinite(value.size)
-  );
+interface SettingsResponse {
+  data?: SettingsData;
 }
 
 const text = (value: unknown): string | undefined =>
@@ -109,19 +98,10 @@ function toMapDefaultPosition(
     : undefined;
 }
 
-/** Validate GET /settings and map the fields the app uses. */
+/** Map the fields the app uses from GET /settings. */
 export function mapSettings(value: unknown): AppSettings {
-  const data = isApiEnvelope(value) ? value.data : undefined;
-  const sizes = isRecord(data) ? data.company_sizes : undefined;
-  if (
-    !isApiEnvelope(value) ||
-    (value.code !== 200 && value.code !== 201) ||
-    !Array.isArray(sizes) ||
-    !sizes.every(isCompanySizeDto)
-  ) {
-    throw new AppError("server");
-  }
-  const settingsData = data as Record<string, unknown>;
+  const settingsData = (value as SettingsResponse | null)?.data ?? {};
+  const sizes = settingsData.company_sizes ?? [];
   return {
     companySizes: sizes.map(({ id, size }) => ({ id: String(id), size })),
     contact: toContact(settingsData),
@@ -141,8 +121,9 @@ export function mapSettings(value: unknown): AppSettings {
 
 /** GET /settings accepts guests and personalizes the response when signed in. */
 async function getSettings(): Promise<AppSettings> {
-  const response =
-    await serverHttp.get<ApiEnvelope<unknown>>("/settings", { cache: "no-store" });
+  const response = await serverHttp.get<SettingsResponse>("/settings", {
+    cache: "no-store",
+  });
   return mapSettings(response);
 }
 
