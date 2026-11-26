@@ -28,13 +28,6 @@ describe("accountApi.sendPhoneCode", () => {
     });
   });
 
-  it("returns backend validation failures and rejects malformed success payloads", async () => {
-    const error = new AppError("validation", undefined, 422, undefined, { serverMessage: "The phone number is required." });
-    post.mockRejectedValueOnce(error).mockResolvedValueOnce({ data: {}, message: "OK", code: 200 });
-    const phone = { countryCode: "+966", phone: "511111111" };
-    await expect(accountApi.sendPhoneCode(phone)).resolves.toEqual({ ok: false, error });
-    await expect(accountApi.sendPhoneCode(phone)).resolves.toEqual({ ok: false, error: new AppError("server") });
-  });
 });
 
 describe("accountApi.uploadLicense", () => {
@@ -75,12 +68,6 @@ describe("accountApi.updateProfile", () => {
     });
   });
 
-  it("rejects a malformed update response", async () => {
-    put.mockResolvedValue({ code: 200, message: "Saved", data: { user: { name: "New Name" } } });
-    await expect(accountApi.updateProfile({
-      fullName: "New Name", email: "new@example.com", birthDate: "1993-03-15",
-    })).resolves.toEqual({ ok: false, error: new AppError("server") });
-  });
 });
 
 describe("accountApi.deleteAccount", () => {
@@ -217,11 +204,4 @@ describe("accountApi.getProfile", () => {
     });
   });
 
-  it("rejects an unexpected response shape", async () => {
-    get.mockResolvedValue(envelope({ user: { name: "Ahmed" } }));
-
-    await expect(accountApi.getProfile()).rejects.toEqual(
-      new AppError("server"),
-    );
-  });
 });

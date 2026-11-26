@@ -1,6 +1,6 @@
 import "server-only";
 
-import { isApiEnvelope, type ApiEnvelope } from "@/services/http/envelope";
+import type { ApiEnvelope } from "@/services/http/envelope";
 import { serverHttp } from "@/services/http/server";
 import { AppError } from "@/shared/lib/errors";
 import type { Page } from "@/shared/lib/pagination";
@@ -413,7 +413,7 @@ async function redeem(
     );
     return ok(
       mapRedeemResponse(response),
-      isApiEnvelope(response) ? response.message : undefined,
+      response.message,
     );
   } catch (error) {
     return fail(error);

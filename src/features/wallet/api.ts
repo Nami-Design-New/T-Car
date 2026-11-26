@@ -1,5 +1,5 @@
 import "server-only";
-import { isApiEnvelope, type ApiEnvelope } from "@/services/http/envelope";
+import type { ApiEnvelope } from "@/services/http/envelope";
 import { serverHttp } from "@/services/http/server";
 import { AppError } from "@/shared/lib/errors";
 import { fail, ok, type Result } from "@/shared/lib/result";
@@ -20,19 +20,6 @@ export interface WalletApi {
   withdraw(params: WithdrawParams): Promise<Result<WalletTransaction>>;
 }
 
-const WALLET_TRANSACTION_TYPES = [
-  "refund",
-  "payment",
-  "topup",
-  "withdrawal",
-] as const satisfies readonly WalletTransactionType[];
-
-const WALLET_TRANSACTION_STATUSES = [
-  "pending",
-  "success",
-  "failed",
-] as const satisfies readonly WalletTransactionStatus[];
-
 interface WalletTransactionDto {
   id: number;
   value: number;
@@ -49,70 +36,17 @@ interface WalletResponseDto {
   non_withdrawable_balance: number;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
-
-const isWalletTransactionType = (
-  value: unknown,
-): value is WalletTransactionType =>
-  WALLET_TRANSACTION_TYPES.some((type) => type === value);
-
-const isWalletTransactionStatus = (
-  value: unknown,
-): value is WalletTransactionStatus =>
-  WALLET_TRANSACTION_STATUSES.some((status) => status === value);
-
-function isWalletTransactionDto(value: unknown): value is WalletTransactionDto {
-  return (
-    isRecord(value) &&
-    typeof value.id === "number" &&
-    Number.isInteger(value.id) &&
-    typeof value.value === "number" &&
-    Number.isFinite(value.value) &&
-    isWalletTransactionType(value.type) &&
-    (value.account_id === null ||
-      (typeof value.account_id === "number" &&
-        Number.isInteger(value.account_id))) &&
-    isWalletTransactionStatus(value.status) &&
-    typeof value.created_at === "string"
-  );
-}
-
-function isWalletResponseDto(value: unknown): value is WalletResponseDto {
-  return (
-    isRecord(value) &&
-    Array.isArray(value.transactions) &&
-    value.transactions.every(isWalletTransactionDto) &&
-    typeof value.balance === "number" &&
-    Number.isFinite(value.balance) &&
-    typeof value.withdrawable_balance === "number" &&
-    Number.isFinite(value.withdrawable_balance) &&
-    typeof value.non_withdrawable_balance === "number" &&
-    Number.isFinite(value.non_withdrawable_balance)
-  );
-}
-
-export function isWalletResponse(
-  value: unknown,
-): value is ApiEnvelope<WalletResponseDto> {
-  return (
-    isApiEnvelope(value) &&
-    value.code === 200 &&
-    isWalletResponseDto(value.data)
-  );
-}
-
-/** Validate the current GET /wallet response and map it into the UI model. */
+/** Map the current GET /wallet response into the UI model. */
 export function mapWalletResponse(value: unknown): WalletData {
-  if (!isWalletResponse(value)) throw new AppError("server");
+  const { data } = value as ApiEnvelope<WalletResponseDto>;
 
   return {
     summary: {
-      total: value.data.balance,
-      withdrawable: value.data.withdrawable_balance,
-      nonWithdrawable: value.data.non_withdrawable_balance,
+      total: data.balance,
+      withdrawable: data.withdrawable_balance,
+      nonWithdrawable: data.non_withdrawable_balance,
     },
-    transactions: value.data.transactions.map(toWalletTransaction),
+    transactions: data.transactions.map(toWalletTransaction),
   };
 }
 
@@ -143,15 +77,6 @@ interface WalletTopUpDto {
   fail_url: string;
 }
 
-function isWalletTopUpDto(value: unknown): value is WalletTopUpDto {
-  return (
-    isRecord(value) &&
-    isHttpsUrl(value.payment_url) &&
-    isHttpsUrl(value.success_url) &&
-    isHttpsUrl(value.fail_url)
-  );
-}
-
 /**
  * Creates a payment request; the balance changes only after the customer pays
  * at `paymentUrl`. Bruno also sends `account_id`; top-up omits it until the
@@ -159,17 +84,25 @@ function isWalletTopUpDto(value: unknown): value is WalletTopUpDto {
  */
 async function topUp(amount: number): Promise<Result<WalletTopUpPayment>> {
   try {
-    const response = await serverHttp.post<ApiEnvelope<unknown>>("/wallet", {
+    const response = await serverHttp.post<ApiEnvelope<WalletTopUpDto>>("/wallet", {
       amount,
     });
-    if (!isApiEnvelope(response) || !isWalletTopUpDto(response.data)) {
+    const data = response.data as Partial<WalletTopUpDto> | null;
+    const payment_url = data?.payment_url;
+    const success_url = data?.success_url;
+    const fail_url = data?.fail_url;
+    if (
+      !isHttpsUrl(payment_url) ||
+      !isHttpsUrl(success_url) ||
+      !isHttpsUrl(fail_url)
+    ) {
       throw new AppError("server");
     }
     return ok(
       {
-        paymentUrl: response.data.payment_url,
-        successUrl: response.data.success_url,
-        failUrl: response.data.fail_url,
+        paymentUrl: payment_url,
+        successUrl: success_url,
+        failUrl: fail_url,
       },
       response.message,
     );
@@ -193,13 +126,10 @@ async function withdraw({
     if (!Number.isSafeInteger(accountId) || accountId < 1) {
       throw new AppError("validation", "wallet.bankAccountRequired");
     }
-    const response = await serverHttp.post<ApiEnvelope<unknown>>(
+    const response = await serverHttp.post<ApiEnvelope<WalletTransactionDto>>(
       "/wallet/withdraw",
       { amount, account_id: accountId },
     );
-    if (!isApiEnvelope(response) || !isWalletTransactionDto(response.data)) {
-      throw new AppError("server");
-    }
     return ok(toWalletTransaction(response.data), response.message);
   } catch (error) {
     return fail(error);

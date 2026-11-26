@@ -59,20 +59,5 @@ describe("citiesApi.listCities", () => {
     expect(city.image).toBe("/images/placeholders/image-fallback.svg");
   });
 
-  it("throws a server error for a record without a region", async () => {
-    const { region: _region, ...withoutRegion } = riyadh;
-    get.mockResolvedValue(page([withoutRegion]));
 
-    await expect(citiesApi.listCities("en")).rejects.toMatchObject({
-      kind: "server",
-    });
-  });
-
-  it("throws a server error for an answer that is not an envelope", async () => {
-    get.mockResolvedValue("ok");
-
-    await expect(citiesApi.listCities("en")).rejects.toMatchObject({
-      kind: "server",
-    });
-  });
 });

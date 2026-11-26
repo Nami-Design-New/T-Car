@@ -58,13 +58,6 @@ describe("authApi.requestOtp", () => {
     ).rejects.toBe(error);
   });
 
-  it("rejects a success that is not an envelope", async () => {
-    post.mockResolvedValue({ ok: true });
-
-    await expect(
-      authApi.requestOtp({ countryCode: "+966", phone: "544444442" }),
-    ).rejects.toMatchObject({ kind: "server" });
-  });
 });
 
 describe("authApi.verifyOtp", () => {
@@ -140,16 +133,6 @@ describe("authApi.verifyOtp", () => {
     await expect(authApi.verifyOtp(phone, "0000")).rejects.toBe(error);
   });
 
-  it.each([
-    ["no token", { token: "" }],
-    ["a user without an id", { user: { ...user, id: "34" } }],
-    ["a missing new_user flag", { new_user: undefined }],
-  ])("rejects a success with %s", async (_case, data) => {
-    post.mockResolvedValue(verified(data));
-    await expect(authApi.verifyOtp(phone, "1234")).rejects.toMatchObject({
-      kind: "server",
-    });
-  });
 });
 
 describe("authApi.completeProfile", () => {
@@ -224,16 +207,6 @@ describe("authApi.completeProfile", () => {
     await expect(authApi.completeProfile(input, "pending-token")).rejects.toBe(error);
   });
 
-  it("rejects a success without the user", async () => {
-    tokenPost.mockResolvedValue({
-      data: { current_step: "location" },
-      message: "Profile updated successfully.",
-      code: 200,
-    });
-    await expect(authApi.completeProfile(input, "pending-token")).rejects.toMatchObject({
-      kind: "server",
-    });
-  });
 });
 
 describe("authApi.assignLocation", () => {

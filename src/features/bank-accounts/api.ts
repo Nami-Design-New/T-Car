@@ -1,8 +1,8 @@
 import "server-only";
-import { isApiEnvelope, type ApiEnvelope } from "@/services/http/envelope";
+import type { ApiEnvelope, ApiPage } from "@/services/http/envelope";
 import { publicServerHttp, serverHttp } from "@/services/http/server";
 import { AppError } from "@/shared/lib/errors";
-import { isPaginationDto, toPage, type Page } from "@/shared/lib/pagination";
+import { toPage, type Page } from "@/shared/lib/pagination";
 import { fail, ok, type Result } from "@/shared/lib/result";
 import {
   maskIban,
@@ -60,32 +60,6 @@ interface BankAccountDto {
   iban_number: string;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
-
-const isId = (value: unknown): value is number =>
-  typeof value === "number" && Number.isInteger(value);
-
-function isBankAccountDto(value: unknown): value is BankAccountDto {
-  return (
-    isRecord(value) &&
-    isId(value.id) &&
-    isId(value.bank_id) &&
-    typeof value.title === "string" &&
-    (value.logo === null || typeof value.logo === "string") &&
-    typeof value.iban_number === "string"
-  );
-}
-
-function isBankDto(value: unknown): value is BankDto {
-  return (
-    isRecord(value) &&
-    isId(value.id) &&
-    typeof value.title === "string" &&
-    (value.logo === null || typeof value.logo === "string")
-  );
-}
-
 /** A logo is shown only when it is an absolute http(s) URL. */
 function toLogo(logo: string | null): string | undefined {
   if (!logo) return undefined;
@@ -97,20 +71,10 @@ function toLogo(logo: string | null): string | undefined {
   }
 }
 
-/** Validate one page of GET /bank-accounts and map it into the UI model. */
+/** Map one page of GET /bank-accounts into the UI model. */
 export function mapBankAccountsResponse(value: unknown): Page<BankAccount> {
-  const pagination = isRecord(value) ? value.pagination : undefined;
-  if (
-    !isApiEnvelope(value) ||
-    !isSuccessCode(value.code) ||
-    !Array.isArray(value.data) ||
-    !value.data.every(isBankAccountDto) ||
-    !isPaginationDto(pagination)
-  ) {
-    throw new AppError("server");
-  }
-
-  return toPage(value.data.map(toBankAccount), pagination);
+  const { data, pagination } = value as ApiPage<BankAccountDto>;
+  return toPage(data.map(toBankAccount), pagination);
 }
 
 function toBankAccount(account: BankAccountDto): BankAccount {
@@ -130,20 +94,10 @@ function toApiId(id: string): number | undefined {
   return Number.isSafeInteger(value) && value >= 1 ? value : undefined;
 }
 
-/** Validate one page of GET /banks and map it into the UI model. */
+/** Map one page of GET /banks into the UI model. */
 export function mapBanksResponse(value: unknown): Page<Bank> {
-  const pagination = isRecord(value) ? value.pagination : undefined;
-  if (
-    !isApiEnvelope(value) ||
-    !isSuccessCode(value.code) ||
-    !Array.isArray(value.data) ||
-    !value.data.every(isBankDto) ||
-    !isPaginationDto(pagination)
-  ) {
-    throw new AppError("server");
-  }
-
-  const items = value.data.map((bank) => ({
+  const { data, pagination } = value as ApiPage<BankDto>;
+  const items = data.map((bank) => ({
     id: String(bank.id),
     name: bank.title,
     logo: toLogo(bank.logo),
@@ -179,12 +133,8 @@ function toAccountBody({ bankId, iban }: BankAccountPayload) {
 }
 
 /** A write's answer: `data` is the account, with the backend's message. */
-function toAccountResult(response: unknown): Result<BankAccount> {
-  if (
-    !isApiEnvelope(response) ||
-    !isSuccessCode(response.code) ||
-    !isBankAccountDto(response.data)
-  ) {
+function toAccountResult(response: ApiEnvelope<BankAccountDto>): Result<BankAccount> {
+  if (!isSuccessCode(response.code)) {
     throw new AppError("server");
   }
   return ok(toBankAccount(response.data), response.message);
@@ -198,7 +148,7 @@ async function addBankAccount(
   payload: BankAccountPayload,
 ): Promise<Result<BankAccount>> {
   try {
-    const response = await serverHttp.post<ApiEnvelope<unknown>>(
+    const response = await serverHttp.post<ApiEnvelope<BankAccountDto>>(
       "/bank-accounts",
       toAccountBody(payload),
     );
@@ -218,7 +168,7 @@ async function updateBankAccount(
   payload: BankAccountPayload,
 ): Promise<Result<BankAccount>> {
   try {
-    const response = await serverHttp.post<ApiEnvelope<unknown>>(
+    const response = await serverHttp.post<ApiEnvelope<BankAccountDto>>(
       `/update-bank-accounts/${toAccountId(id)}`,
       toAccountBody(payload),
     );
@@ -234,10 +184,10 @@ async function updateBankAccount(
  */
 async function deleteBankAccount(id: string): Promise<Result<null>> {
   try {
-    const response = await serverHttp.delete<ApiEnvelope<unknown>>(
+    const response = await serverHttp.delete<ApiEnvelope<null>>(
       `/bank-accounts/${toAccountId(id)}`,
     );
-    if (!isApiEnvelope(response) || !isSuccessCode(response.code)) {
+    if (!isSuccessCode(response.code)) {
       throw new AppError("server");
     }
     return ok(null, response.message);

@@ -188,16 +188,6 @@ describe("partnersApi.listPartners", () => {
     });
   });
 
-  it("throws a server error for a record without an image URL", async () => {
-    siteGet.mockResolvedValue({
-      data: [{ id: 1, name: "test" }],
-      message: "",
-      code: 200,
-    });
-    await expect(partnersApi.listPartners("en")).rejects.toMatchObject({
-      kind: "server",
-    });
-  });
 });
 
 describe("whyUsApi.listCards", () => {
@@ -229,16 +219,6 @@ describe("whyUsApi.listCards", () => {
     });
   });
 
-  it("throws a server error for a record without a title", async () => {
-    siteGet.mockResolvedValue({
-      data: [{ id: 1, image_url: "https://t-car.app/x.jpg", description: "" }],
-      message: "",
-      code: 200,
-    });
-    await expect(whyUsApi.listCards("ar")).rejects.toMatchObject({
-      kind: "server",
-    });
-  });
 });
 
 describe("slidersApi.listSliders", () => {
@@ -268,15 +248,4 @@ describe("slidersApi.listSliders", () => {
     expect(get).toHaveBeenCalledWith("/sliders");
   });
 
-  it("rejects a malformed slider record", async () => {
-    get.mockResolvedValue({
-      data: [{ id: 1, image_url: "", order: 1 }],
-      message: "Fetched successfully.",
-      code: 200,
-    });
-
-    await expect(slidersApi.listSliders()).rejects.toMatchObject({
-      kind: "server",
-    });
-  });
 });

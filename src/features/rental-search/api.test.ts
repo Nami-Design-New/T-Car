@@ -90,16 +90,6 @@ describe("rentalSearchApi.getOptions", () => {
     ]);
   });
 
-  it("rejects a malformed lookup response", async () => {
-    get
-      .mockResolvedValueOnce(pageOf([{ id: 2, title: "Airport" }]))
-      .mockResolvedValueOnce(pageOf([]))
-      .mockResolvedValueOnce(pageOf([]));
-
-    await expect(rentalSearchApi.getOptions()).rejects.toMatchObject({
-      kind: "server",
-    });
-  });
 
   it("sends the search and page parameters to the lookup endpoint", async () => {
     get.mockResolvedValueOnce(pageOf([]));

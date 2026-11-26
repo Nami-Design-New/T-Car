@@ -1,8 +1,7 @@
 import "server-only";
-import { isApiEnvelope, type ApiEnvelope } from "@/services/http/envelope";
+import type { ApiEnvelope } from "@/services/http/envelope";
 import { publicServerHttp } from "@/services/http/server";
 import { IMAGES } from "@/shared/config/assets";
-import { AppError } from "@/shared/lib/errors";
 import { sanitizeBackendHtml } from "@/shared/lib/sanitizeHtml";
 import type { CarOffer } from "@/features/cars";
 import {
@@ -15,7 +14,7 @@ import {
 } from "./model";
 
 export interface CarDetailsApi {
-  /** Throws an AppError for an unknown id, malformed payload, or backend error. */
+  /** Throws an AppError for an unknown id or backend error. */
   getCarDetails(id: string, query: CarDetailsQuery): Promise<CarDetails>;
   getCompanyRatings(
     id: string,
@@ -149,195 +148,12 @@ interface PoliciesDto {
   cancellation_policies: PolicyContentDto[];
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
-
-const isNumber = (value: unknown): value is number =>
-  typeof value === "number" && Number.isFinite(value);
-
-const isCoordinate = (value: unknown): value is string | number =>
-  (typeof value === "string" && Number.isFinite(Number(value))) ||
-  isNumber(value);
-
 /** Debug output for local API integration work; never emitted by production builds. */
 function logDetailData(label: string, value: unknown): void {
   if (process.env.NODE_ENV === "development") {
     // eslint-disable-next-line no-console -- intentional local API integration inspection.
     console.info(`[car-details] ${label}`, value);
   }
-}
-
-function isLookup(value: unknown): value is LookupDto {
-  return (
-    isRecord(value) &&
-    typeof value.title === "string" &&
-    (value.logo === null || typeof value.logo === "string")
-  );
-}
-
-function isOffer(value: unknown): value is OfferDto {
-  return (
-    isRecord(value) &&
-    typeof value.type === "string" &&
-    isNumber(value.require_booking_days) &&
-    isNumber(value.free_days)
-  );
-}
-
-function isCarTechnicalDetails(
-  value: unknown,
-): value is CarTechnicalDetailsDto {
-  return (
-    isRecord(value) &&
-    typeof value.power === "string" &&
-    isNumber(value.door_count) &&
-    typeof value.has_navigation === "boolean" &&
-    typeof value.has_bluetooth === "boolean" &&
-    typeof value.has_panorama === "boolean" &&
-    typeof value.has_usp === "boolean" &&
-    typeof value.has_background_camera === "boolean" &&
-    typeof value.has_sensors === "boolean" &&
-    typeof value.has_apple_play === "boolean"
-  );
-}
-
-function isService(value: unknown): value is ServiceDto {
-  return (
-    isRecord(value) &&
-    isNumber(value.id) &&
-    isNumber(value.price) &&
-    typeof value.title === "string" &&
-    (value.key === null || typeof value.key === "string")
-  );
-}
-
-function isInsurance(value: unknown): value is InsuranceDto {
-  return (
-    isRecord(value) &&
-    isNumber(value.id) &&
-    typeof value.title === "string" &&
-    typeof value.description === "string" &&
-    typeof value.requires_percentage === "boolean" &&
-    (value.percentage === null || isNumber(value.percentage))
-  );
-}
-
-function isWarranty(value: unknown): value is WarrantyDto {
-  return (
-    isRecord(value) &&
-    typeof value.title === "string" &&
-    typeof value.content === "string"
-  );
-}
-
-function isDetailBranch(value: unknown): value is DetailBranchDto {
-  return (
-    isRecord(value) &&
-    isNumber(value.id) &&
-    typeof value.title === "string" &&
-    typeof value.address === "string" &&
-    isCoordinate(value.latitude) &&
-    isCoordinate(value.longitude) &&
-    typeof value.place_id === "string" &&
-    typeof value.region === "string" &&
-    (value.logo === null || typeof value.logo === "string") &&
-    isNumber(value.distance_km)
-  );
-}
-
-function isBranchAvailability(value: unknown): value is BranchAvailabilityDto {
-  return (
-    isRecord(value) &&
-    (value.branch === null || isDetailBranch(value.branch)) &&
-    typeof value.has_airport === "boolean" &&
-    typeof value.has_station === "boolean"
-  );
-}
-
-function isCarBranch(value: unknown): value is CarBranchDto {
-  return (
-    isRecord(value) &&
-    isNumber(value.branch_id) &&
-    typeof value.title === "string" &&
-    typeof value.address === "string" &&
-    isNumber(value.latitude) &&
-    isNumber(value.longitude) &&
-    typeof value.place_id === "string" &&
-    typeof value.region === "string" &&
-    (value.logo === null || typeof value.logo === "string") &&
-    isNumber(value.distance_km)
-  );
-}
-
-function isCompanyRate(value: unknown): value is CompanyRateDto {
-  return (
-    isRecord(value) &&
-    isNumber(value.id) &&
-    isNumber(value.value) &&
-    typeof value.user_name === "string" &&
-    typeof value.created_at === "string"
-  );
-}
-
-function isCompanyRatings(value: unknown): value is CompanyRatingsDto {
-  return (
-    isRecord(value) &&
-    isRecord(value.summary) &&
-    isNumber(value.summary.average) &&
-    isNumber(value.summary.count) &&
-    Array.isArray(value.rates) &&
-    value.rates.every(isCompanyRate)
-  );
-}
-
-function isPolicyContent(value: unknown): value is PolicyContentDto {
-  return isRecord(value) && typeof value.content === "string";
-}
-
-function isPolicies(value: unknown): value is PoliciesDto {
-  return (
-    isRecord(value) &&
-    Array.isArray(value.client_instructions) &&
-    value.client_instructions.every(isPolicyContent) &&
-    Array.isArray(value.cancellation_policies) &&
-    value.cancellation_policies.every(isPolicyContent)
-  );
-}
-
-export function isCarDetailsDto(value: unknown): value is CarDto {
-  return (
-    isRecord(value) &&
-    isNumber(value.id) &&
-    (value.image_url === null || typeof value.image_url === "string") &&
-    isNumber(value.year) &&
-    typeof value.company_name === "string" &&
-    (value.company_logo === null || typeof value.company_logo === "string") &&
-    isNumber(value.lower_price) &&
-    isNumber(value.max_price) &&
-    isNumber(value.rate) &&
-    typeof value.has_offer === "boolean" &&
-    isLookup(value.brand) &&
-    isLookup(value.car_model) &&
-    isCarTechnicalDetails(value.details) &&
-    (value.offer === null || isOffer(value.offer))
-  );
-}
-
-function isDetailsDto(value: unknown): value is DetailsDto {
-  return (
-    isRecord(value) &&
-    isCarDetailsDto(value.car) &&
-    isBranchAvailability(value.branch_data) &&
-    Array.isArray(value.serevices) &&
-    value.serevices.every(isService) &&
-    Array.isArray(value.warranties) &&
-    value.warranties.every(isWarranty) &&
-    (value.insurance === null || isInsurance(value.insurance)) &&
-    (value.allowed_distance === undefined ||
-      value.allowed_distance === null ||
-      (typeof value.allowed_distance === "number" &&
-        Number.isFinite(value.allowed_distance)))
-  );
 }
 
 function toOffer(car: CarDto): CarOffer | undefined {
@@ -509,18 +325,11 @@ async function getCarDetails(
 ): Promise<CarDetails> {
   const search = toSearch(query);
   logDetailData("request params", Object.fromEntries(search));
-  const response = await publicServerHttp.get<ApiEnvelope<unknown>>(
+  const response = await publicServerHttp.get<ApiEnvelope<DetailsDto>>(
     `/cars/${id}${search.size ? `?${search}` : ""}`,
   );
   logDetailData("retrieved API data", response);
-  const data = isApiEnvelope(response) ? response.data : undefined;
-  if (
-    !isApiEnvelope(response) ||
-    response.code !== 200 ||
-    !isDetailsDto(data)
-  ) {
-    throw new AppError("server");
-  }
+  const { data } = response;
   const mappedCar = mapCarDetails(data);
   logDetailData("mapped detail model", mappedCar);
   return mappedCar;
@@ -531,17 +340,10 @@ async function getCompanyRatings(
   query: CarDetailsQuery,
 ): Promise<CompanyRatings> {
   const search = toCompanyRatesSearch(query);
-  const response = await publicServerHttp.get<ApiEnvelope<unknown>>(
+  const response = await publicServerHttp.get<ApiEnvelope<CompanyRatingsDto>>(
     `/cars/${id}/company-rates${search.size ? `?${search}` : ""}`,
   );
-  const data = isApiEnvelope(response) ? response.data : undefined;
-  if (
-    !isApiEnvelope(response) ||
-    response.code !== 200 ||
-    !isCompanyRatings(data)
-  ) {
-    throw new AppError("server");
-  }
+  const { data } = response;
 
   return {
     average: data.summary.average,
@@ -562,29 +364,18 @@ async function getCarBranches(
   const search = toBranchesSearch(query);
   if (!search) return [];
 
-  const response = await publicServerHttp.get<ApiEnvelope<unknown>>(
+  const response = await publicServerHttp.get<ApiEnvelope<CarBranchDto[]>>(
     `/cars/${id}/branches?${search}`,
   );
-  const data = isApiEnvelope(response) ? response.data : undefined;
-  if (
-    !isApiEnvelope(response) ||
-    response.code !== 200 ||
-    !Array.isArray(data) ||
-    !data.every(isCarBranch)
-  ) {
-    throw new AppError("server");
-  }
+  const { data } = response;
 
   return data.map(toPickupBranch);
 }
 
 async function getPolicies(): Promise<CarPolicies> {
   const response =
-    await publicServerHttp.get<ApiEnvelope<unknown>>("/policies");
-  const data = isApiEnvelope(response) ? response.data : undefined;
-  if (!isApiEnvelope(response) || response.code !== 200 || !isPolicies(data)) {
-    throw new AppError("server");
-  }
+    await publicServerHttp.get<ApiEnvelope<PoliciesDto>>("/policies");
+  const { data } = response;
 
   return {
     clientInstructions: data.client_instructions
