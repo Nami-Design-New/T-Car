@@ -1066,6 +1066,16 @@ Escape, close button, or backdrop. Focused tier tests, typecheck, lint (one
 existing warning), production build, and signed-out route smoke pass; a
 signed-in visual check remains open.
 
+**Rewards earning values from settings (2026-11-26, branch `development`),
+awaiting commit approval:** `GET /settings` now maps `points_to_currency`,
+`referal_reword_value`, and `rate_reword_point` into `AppSettings.rewards`
+(`pointsToCurrency`, `referralRewardPoints`, `rateRewardPoints`), defaulting to
+1/500/50 when a value is missing or not a positive integer. The "How to earn
+points?" dialog on every tier detail page and the invite hero, steps, and terms
+dialog on `/account/referrals` read those values instead of hardcoded points.
+Focused tests, typecheck, and lint (one pre-existing booking-modal warning)
+pass; build and route smoke are pending.
+
 **Rewards fraction RW3 (2026-11-24, branch `feature/rewards`), done:**
 `/account/rewards/cards` shows the points balance, history link, and discount
 tickets filtered by All / Active / Used / Expired. Only active cards allow copying

@@ -6,7 +6,9 @@ import type {
   ContactSettings,
   MapDefaultPosition,
   PriceFilterRange,
+  RewardsSettings,
 } from "./model";
+import { DEFAULT_REWARDS_SETTINGS } from "./model";
 
 export interface SettingsApi {
   getSettings(): Promise<AppSettings>;
@@ -98,6 +100,25 @@ function toMapDefaultPosition(
     : undefined;
 }
 
+const positiveInt = (value: unknown): number | undefined =>
+  typeof value === "number" && Number.isInteger(value) && value > 0
+    ? value
+    : undefined;
+
+function toRewardsSettings(data: Record<string, unknown>): RewardsSettings {
+  return {
+    pointsToCurrency:
+      positiveInt(data.points_to_currency) ??
+      DEFAULT_REWARDS_SETTINGS.pointsToCurrency,
+    referralRewardPoints:
+      positiveInt(data.referal_reword_value) ??
+      DEFAULT_REWARDS_SETTINGS.referralRewardPoints,
+    rateRewardPoints:
+      positiveInt(data.rate_reword_point) ??
+      DEFAULT_REWARDS_SETTINGS.rateRewardPoints,
+  };
+}
+
 /** Map the fields the app uses from GET /settings. */
 export function mapSettings(value: unknown): AppSettings {
   const settingsData = (value as SettingsResponse | null)?.data ?? {};
@@ -116,6 +137,7 @@ export function mapSettings(value: unknown): AppSettings {
     bookingTypes: toBookingTypes(settingsData),
     priceFilterRange: toPriceFilterRange(settingsData),
     mapDefaultPosition: toMapDefaultPosition(settingsData),
+    rewards: toRewardsSettings(settingsData),
   };
 }
 

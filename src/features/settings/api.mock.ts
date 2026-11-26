@@ -35,6 +35,11 @@ export const MOCK_SETTINGS: AppSettings = {
   },
   priceFilterRange: { min: 5, max: 55 },
   mapDefaultPosition: { lat: 24.6477765, lng: 46.8291086 },
+  rewards: {
+    pointsToCurrency: 1,
+    referralRewardPoints: 500,
+    rateRewardPoints: 50,
+  },
 };
 
 /**

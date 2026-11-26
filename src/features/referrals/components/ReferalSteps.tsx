@@ -1,11 +1,10 @@
 import React from "react";
-import { ReferralProgram } from "../model";
 import { useTranslations } from "next-intl";
 const STEPS = ["share", "signUp", "earn"] as const;
 export default function ReferalSteps({
-  program,
+  rewardPoints,
 }: {
-  program: ReferralProgram;
+  rewardPoints: number;
 }) {
   const t = useTranslations("account.referrals");
   return (
@@ -23,9 +22,7 @@ export default function ReferalSteps({
               {t(`steps.${step}.title`)}
             </p>
             <span className="text-text-subtle md-sm text-xs">
-              {t(`steps.${step}.description`, {
-                points: program.rewardPoints,
-              })}
+              {t(`steps.${step}.description`, { points: rewardPoints })}
             </span>
           </div>
         </li>

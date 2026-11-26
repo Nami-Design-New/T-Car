@@ -6,8 +6,10 @@ import {
   BOOKING_TYPES,
   DEFAULT_BOOKING_TYPES,
   DEFAULT_PRICE_FILTER_RANGE,
+  DEFAULT_REWARDS_SETTINGS,
   type AppSettings,
   type BookingTypeAvailability,
+  type RewardsSettings,
   type SiteSettings,
   type VipSettings,
 } from "./model";
@@ -60,5 +62,16 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       links: {},
       priceFilterRange: DEFAULT_PRICE_FILTER_RANGE,
     };
+  }
+}
+
+/** Reward-earning rules for the earn-points dialog and the referrals page; never throws. */
+export async function getRewardsSettings(): Promise<RewardsSettings> {
+  try {
+    const { rewards } = await getSettings();
+    return rewards;
+  } catch (error) {
+    reportError(error, { scope: "settings.rewards" });
+    return DEFAULT_REWARDS_SETTINGS;
   }
 }

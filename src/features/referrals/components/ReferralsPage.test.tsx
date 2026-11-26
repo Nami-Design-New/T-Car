@@ -14,23 +14,26 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 const program = { code: "TCAR-A7K9", rewardPoints: 500 };
+const rewardPoints = 1000;
 
 function renderPage() {
   const user = userEvent.setup();
-  renderWithIntl(<ReferralsPage program={program} />);
+  renderWithIntl(
+    <ReferralsPage program={program} rewardPoints={rewardPoints} />,
+  );
   return { user };
 }
 
 describe("ReferralsPage", () => {
-  it("shows the invite code, the reward, and the three steps", () => {
+  it("shows the invite code, the settings reward, and the three steps", () => {
     renderPage();
     expect(screen.getByText("TCAR-A7K9")).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Earn 500 points" }),
+      screen.getByRole("heading", { name: "Earn 1000 points" }),
     ).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
     expect(
-      screen.getByText("500 points after their first eligible booking."),
+      screen.getByText("1000 points after their first eligible booking."),
     ).toBeInTheDocument();
   });
 
@@ -89,6 +92,11 @@ describe("ReferralsPage", () => {
 
     const dialog = screen.getByRole("dialog", { name: "Invite reward terms" });
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(4);
+    expect(
+      within(dialog).getByText(
+        "1000 points are added to your balance after your friend completes their first eligible booking.",
+      ),
+    ).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole("button", { name: "Got it" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

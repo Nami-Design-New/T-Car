@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import type { RewardsSettings } from "@/features/settings";
 import { cn } from "@/shared/lib/cn";
 import {
   rewardTierView,
@@ -13,9 +14,10 @@ import EarnPointsDialog from "./EarnPointsDialog";
 interface Props {
   summary: RewardsSummary;
   tierId: string;
+  rewards: RewardsSettings;
 }
 
-export default function TierDetailPage({ summary, tierId }: Props) {
+export default function TierDetailPage({ summary, tierId, rewards }: Props) {
   const t = useTranslations("rewards");
   const view = rewardTierView(summary, tierId);
   const perksSection = (
@@ -104,7 +106,7 @@ export default function TierDetailPage({ summary, tierId }: Props) {
           ))}
         </section>
       )}
-      <EarnPointsDialog />
+      <EarnPointsDialog rewards={rewards} />
     </section>
   );
 }

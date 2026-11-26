@@ -3,12 +3,17 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { FiInfo, FiShare2 } from "react-icons/fi";
+import type { RewardsSettings } from "@/features/settings";
 import { Dialog } from "@/shared/ui/Dialog";
 import PerkIcon from "./PerkIcon";
 import PerkRow from "./PerkRow";
 
+interface Props {
+  rewards: RewardsSettings;
+}
+
 /** Earning guidance shared by every reward tier detail page. */
-export default function EarnPointsDialog() {
+export default function EarnPointsDialog({ rewards }: Props) {
   const [open, setOpen] = useState(false);
   const t = useTranslations("rewards.detail");
   const earn = [
@@ -16,19 +21,25 @@ export default function EarnPointsDialog() {
       id: "trip",
       icon: <PerkIcon perkKey="free_delivery_every_bookings" />,
       title: t("earn.tripTitle"),
-      description: t("earn.tripDescription"),
+      description: t("earn.tripDescription", {
+        points: rewards.pointsToCurrency,
+      }),
     },
     {
       id: "review",
       icon: <PerkIcon perkKey="bronze_welcome" />,
       title: t("earn.reviewTitle"),
-      description: t("earn.reviewDescription"),
+      description: t("earn.reviewDescription", {
+        points: rewards.rateRewardPoints,
+      }),
     },
     {
       id: "invite",
       icon: <FiShare2 aria-hidden="true" />,
       title: t("earn.inviteTitle"),
-      description: t("earn.inviteDescription"),
+      description: t("earn.inviteDescription", {
+        points: rewards.referralRewardPoints,
+      }),
       href: "/account/referrals",
     },
   ];

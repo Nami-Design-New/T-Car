@@ -14,16 +14,21 @@ import ReferalSteps from "./ReferalSteps";
 
 type ReferralsPageProps = {
   program: ReferralProgram;
+  /** Invite reward from GET /settings (`referal_reword_value`). */
+  rewardPoints: number;
 };
 
 /** "Invite a friend": the invite code, how to share it, and how the reward works. */
-export default function ReferralsPage({ program }: ReferralsPageProps) {
+export default function ReferralsPage({
+  program,
+  rewardPoints,
+}: ReferralsPageProps) {
   const t = useTranslations("account.referrals");
   const [dialog, setDialog] = useState<"share" | "terms" | null>(null);
 
   return (
     <section className="flex flex-col gap-6">
-      <ReferalsHero program={program} />
+      <ReferalsHero rewardPoints={rewardPoints} />
       <CodeShare program={program} />
       <div className="flex flex-wrap gap-3">
         <Button
@@ -36,7 +41,7 @@ export default function ReferralsPage({ program }: ReferralsPageProps) {
       </div>
       <div className="border-stroke-light bg-surface-elevated rounded-lg border p-4">
         <h2 className="m-0 mb-5 text-lg font-bold">{t("howTitle")}</h2>
-        <ReferalSteps program={program} />
+        <ReferalSteps rewardPoints={rewardPoints} />
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-4 md:justify-between">
@@ -66,7 +71,7 @@ export default function ReferralsPage({ program }: ReferralsPageProps) {
       <ReferralTermsDialog
         open={dialog === "terms"}
         onClose={() => setDialog(null)}
-        rewardPoints={program.rewardPoints}
+        rewardPoints={rewardPoints}
       />
     </section>
   );
