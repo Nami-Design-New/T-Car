@@ -1220,6 +1220,7 @@
       "couponApplied": "Applied",
       "couponAppliedMessage": "Discount code applied to this booking.",
       "couponRequired": "Enter a discount code.",
+      "removeCoupon": "Remove",
       "days": "Number of days",
       "day": "days",
       "subtotal": "Subtotal",

@@ -284,4 +284,58 @@ describe("BookingConfirmModal", () => {
     expect(screen.getByRole("button", { name: "Verify code" })).toBeEnabled();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
+
+  it("removes an applied coupon and restores the pre-coupon prices", async () => {
+    const user = userEvent.setup();
+    function Harness() {
+      const [order, setOrder] = useState(draft());
+      const [beforeCoupon, setBeforeCoupon] = useState<Order | null>(null);
+      return (
+        <BookingConfirmModal
+          open
+          onClose={vi.fn()}
+          onBack={vi.fn()}
+          onContinue={vi.fn()}
+          carName="Creta"
+          carBrand="Hyundai"
+          carYear={2024}
+          carImage="https://example.com/creta.jpg"
+          showroom="Riyadh branch"
+          rating={4.5}
+          booking={booking()}
+          draft={order}
+          onApplyCoupon={async (code) => {
+            const next = { ...order, couponCode: code, couponDiscount: 32, finalPrice: 55.35 };
+            setBeforeCoupon((previous) => previous ?? order);
+            setOrder(next);
+            return ok(next);
+          }}
+          onRemoveCoupon={
+            beforeCoupon
+              ? () => {
+                  setOrder(beforeCoupon);
+                  setBeforeCoupon(null);
+                }
+              : undefined
+          }
+        />
+      );
+    }
+    renderWithIntl(<Harness />);
+    const field = screen.getByRole("textbox", { name: "Have a discount code?" });
+
+    await user.type(field, "TCAR-GXH3-623U");
+    await user.click(screen.getByRole("button", { name: "Verify code" }));
+    expect(await screen.findByText("55.35")).toBeInTheDocument();
+    expect(field).toHaveAttribute("readonly");
+
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+
+    expect(screen.queryByText("55.35")).not.toBeInTheDocument();
+    expect(screen.getByText("123.2")).toBeInTheDocument();
+    expect(field).toHaveValue("");
+    expect(field).not.toHaveAttribute("readonly");
+    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Verify code" })).toBeEnabled();
+  });
 });

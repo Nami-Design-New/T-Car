@@ -1218,6 +1218,7 @@
       "couponApplied": "تم التحقق",
       "couponAppliedMessage": "تم تطبيق كود الخصم على هذا الحجز.",
       "couponRequired": "أدخل كود الخصم.",
+      "removeCoupon": "إزالة",
       "days": "عدد الأيام",
       "day": "يوم",
       "subtotal": "المجموع الفرعي",
