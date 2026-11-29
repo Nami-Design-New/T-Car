@@ -97,13 +97,13 @@ describe("booking details UI", () => {
     const sidebar = screen.getByRole("complementary");
     const labels = within(sidebar)
       .getAllByText(
-        /^(Price|Delivery fee|Service fee|Tamm fee|Discount|Total before tax|Tax|Total)$/,
+        /^(Price|Delivery & return fee |Service fee|Tamm fee|Discount|Total before tax|Tax|Total)$/,
       )
       .map((node) => node.textContent);
 
     expect(labels).toEqual([
       "Price",
-      "Delivery fee",
+      "Delivery & return fee ",
       "Service fee",
       "Tamm fee",
       "Discount",
@@ -172,7 +172,9 @@ describe("booking details UI", () => {
     );
     expect(screen.getByTestId("booking-countdown")).toBeInTheDocument();
 
-    rerender(<BookingDetailsScreen booking={{ ...ORDER, status: "current" }} />);
+    rerender(
+      <BookingDetailsScreen booking={{ ...ORDER, status: "current" }} />,
+    );
     expect(screen.getByTestId("booking-countdown")).toBeInTheDocument();
 
     for (const status of ["coming", "complete"] as const) {
