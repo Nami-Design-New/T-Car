@@ -125,13 +125,4 @@ describe("phoneCountriesApi.listCountries", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("rejects a response with an unexpected shape", async () => {
-    respond(page([{ id: "1", title: "Saudi Arabia" }]));
-
-    const error = await phoneCountriesApi
-      .listCountries({ search: "", limit: 10 })
-      .catch((reason: unknown) => reason);
-    expect(error).toBeInstanceOf(AppError);
-    expect((error as AppError).kind).toBe("server");
-  });
 });

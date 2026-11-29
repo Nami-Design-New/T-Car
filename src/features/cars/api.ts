@@ -1,9 +1,8 @@
 import "server-only";
-import { isApiEnvelope, type ApiEnvelope } from "@/services/http/envelope";
+import type { ApiEnvelope } from "@/services/http/envelope";
 import { publicServerHttp } from "@/services/http/server";
 import { IMAGES } from "@/shared/config/assets";
-import { AppError } from "@/shared/lib/errors";
-import { isPaginationDto, toPage, type Page } from "@/shared/lib/pagination";
+import { toPage, type Page } from "@/shared/lib/pagination";
 import type {
   CarAvailability,
   CarFilterOption,
@@ -113,91 +112,6 @@ interface CompanyLookupDto {
   id: number;
   title: string;
   logo_url: string | null;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
-const isNumber = (value: unknown): value is number =>
-  typeof value === "number" && Number.isFinite(value);
-
-const isNullableString = (value: unknown): value is string | null =>
-  value === null || typeof value === "string";
-
-function isLookup(value: unknown): value is LookupDto {
-  return (
-    isRecord(value) &&
-    isNumber(value.id) &&
-    typeof value.title === "string" &&
-    isNullableString(value.logo)
-  );
-}
-
-function isCompanyLookup(value: unknown): value is CompanyLookupDto {
-  return (
-    isRecord(value) &&
-    isNumber(value.id) &&
-    typeof value.title === "string" &&
-    isNullableString(value.logo_url)
-  );
-}
-
-function isOffer(value: unknown): value is OfferDto {
-  return (
-    isRecord(value) &&
-    isNumber(value.id) &&
-    typeof value.type === "string" &&
-    isNumber(value.require_booking_days) &&
-    isNumber(value.free_days)
-  );
-}
-
-function isAvailability(value: unknown): boolean {
-  if (!isRecord(value)) return false;
-  const bookingTypes = value.booking_types;
-  const deliveryTypes = value.delivery_types;
-  if (!isRecord(bookingTypes) || !isRecord(deliveryTypes)) return false;
-  return (
-    ["daily", "monthly", "airport", "station", "international"].every(
-      (key) => typeof bookingTypes[key] === "boolean",
-    ) &&
-    ["to_location", "from_branch"].every(
-      (key) => typeof deliveryTypes[key] === "boolean",
-    )
-  );
-}
-
-function isCarListing(value: unknown): value is CarListingDto {
-  return (
-    isRecord(value) &&
-    isNumber(value.id) &&
-    isNullableString(value.image_url) &&
-    isNumber(value.year) &&
-    typeof value.company_name === "string" &&
-    isNullableString(value.company_logo) &&
-    typeof value.any_car_branches_support_airport === "boolean" &&
-    isNumber(value.lower_price) &&
-    isNumber(value.rate) &&
-    isLookup(value.brand) &&
-    isLookup(value.car_model) &&
-    (value.offer === null || isOffer(value.offer)) &&
-    (value.availability === undefined || isAvailability(value.availability))
-  );
-}
-
-/** A company and its cars, as `/city-cars` returns them (docs/api/cities-api.md §3.2). */
-export function isCompanyCarsGroup(
-  value: unknown,
-): value is CompanyCarsGroupDto {
-  return (
-    isRecord(value) &&
-    isNumber(value.company_id) &&
-    typeof value.company_name === "string" &&
-    isNullableString(value.company_logo) &&
-    Array.isArray(value.cars) &&
-    value.cars.every(isCarListing)
-  );
 }
 
 /** Only `free_days` is known (Q8); any other type maps to no offer. */
@@ -314,45 +228,33 @@ function mapCompanyLookup(lookup: CompanyLookupDto): CarFilterOption {
 async function listLookup<T>(
   path: string,
   locale: string,
-  guard: (value: unknown) => value is T,
   map: (value: T) => CarFilterOption,
 ): Promise<CarFilterOption[]> {
   const response = await publicServerHttp.get<ApiEnvelope<unknown>>(
     `${path}?per_page=100&page=1`,
     { headers: { "Accept-Language": locale } },
   );
-  return toCheckedPage(response, guard, map).items;
+  return toCheckedPage(response, map).items;
 }
 
 async function getFilterOptions(locale: string): Promise<CityCarFilterOptions> {
   const [brands, types, services, companies] = await Promise.all([
-    listLookup("/car-brands", locale, isLookup, mapLookup),
-    listLookup("/car-types", locale, isLookup, mapLookup),
-    listLookup("/car-additional-services", locale, isLookup, mapLookup),
-    listLookup("/companies", locale, isCompanyLookup, mapCompanyLookup),
+    listLookup("/car-brands", locale, mapLookup),
+    listLookup("/car-types", locale, mapLookup),
+    listLookup("/car-additional-services", locale, mapLookup),
+    listLookup("/companies", locale, mapCompanyLookup),
   ]);
   return { brands, types, services, companies };
 }
 
-/** A paginated envelope whose items all pass the guard, or a server error. */
+/** Maps a paginated API response. */
 function toCheckedPage<T, D>(
   response: unknown,
-  isItem: (value: unknown) => value is D,
   map: (item: D) => T,
 ): Page<T> {
-  if (!isApiEnvelope(response) || response.code !== 200) {
-    throw new AppError("server");
-  }
-  const { data, pagination } = response as ApiEnvelope<unknown> & {
-    pagination?: unknown;
+  const { data, pagination } = response as ApiEnvelope<D[]> & {
+    pagination: { current_page: number; last_page: number; total: number };
   };
-  if (
-    !Array.isArray(data) ||
-    !data.every(isItem) ||
-    !isPaginationDto(pagination)
-  ) {
-    throw new AppError("server");
-  }
   return toPage(data.map(map), pagination);
 }
 
@@ -366,7 +268,7 @@ async function listCityCars(
     `/city-cars?${toCityCarsSearch(query, page, CITY_CARS_PER_PAGE)}`,
     { headers: { "Accept-Language": locale } },
   );
-  return toCheckedPage(response, isCompanyCarsGroup, mapCompanyCarsGroup);
+  return toCheckedPage(response, mapCompanyCarsGroup);
 }
 
 /**
@@ -387,7 +289,7 @@ async function listCompanyCars(
     `/city-company-cars?${search}`,
     { headers: { "Accept-Language": locale } },
   );
-  return toCheckedPage(response, isCarListing, mapCarListing);
+  return toCheckedPage(response, mapCarListing);
 }
 
 /**
@@ -414,7 +316,7 @@ async function listHomeOfferCars(
     `/offer-cars?${search}`,
     { headers: { "Accept-Language": locale } },
   );
-  return toCheckedPage(response, isCarListing, mapCarListing);
+  return toCheckedPage(response, mapCarListing);
 }
 
 /** GET /carfully-choises-cars: curated home cars, with no delivery filter. */
@@ -437,7 +339,7 @@ async function listHomeCarefullyChosenCars(
     `/carfully-choises-cars?${search}`,
     { headers: { "Accept-Language": locale } },
   );
-  return toCheckedPage(response, isCarListing, mapCarListing);
+  return toCheckedPage(response, mapCarListing);
 }
 
 /** GET /cars-listing: company rows for offers, curated, or general searches. */
@@ -451,7 +353,7 @@ async function listCarsListing(
     `/cars-listing?${search}`,
     { headers: { "Accept-Language": locale } },
   );
-  return toCheckedPage(response, isCompanyCarsGroup, mapCompanyCarsGroup);
+  return toCheckedPage(response, mapCompanyCarsGroup);
 }
 
 /** GET /company-cars: later cards in one cars-listing company row. */
@@ -472,7 +374,7 @@ async function listListingCompanyCars(
     `/company-cars?${search}`,
     { headers: { "Accept-Language": locale } },
   );
-  return toCheckedPage(response, isCarListing, mapCarListing);
+  return toCheckedPage(response, mapCarListing);
 }
 
 export const cityCarsApi: CityCarsApi = {

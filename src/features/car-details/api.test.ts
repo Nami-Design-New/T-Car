@@ -259,13 +259,6 @@ describe("carDetailsApi.getCarDetails", () => {
     );
   });
 
-  it("rejects malformed success data as a server error", async () => {
-    get.mockResolvedValue(envelope({ ...details, car: { id: 3 } }));
-
-    await expect(carDetailsApi.getCarDetails("3", {})).rejects.toMatchObject({
-      kind: "server",
-    });
-  });
 
   it("maps technical quick facts, warranties, services, and insurance safely", () => {
     expect(mapCarDetails(details)).toMatchObject({

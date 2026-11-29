@@ -48,9 +48,10 @@ interface HomeResponse {
 }
 ```
 
-The server query sends the active locale. `features/home/api.ts` validates the
-envelope and selected fields, then maps snake_case names to the feature model.
-The home route and root layout share the locale-aware query.
+The server query sends the active locale. `features/home/api.ts` trusts the
+declared response types and maps snake_case names to the feature model without
+runtime envelope or DTO-shape guards. The home route and root layout share the
+locale-aware query.
 
 ## Integration scope
 

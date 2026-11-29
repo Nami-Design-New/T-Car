@@ -56,15 +56,6 @@ describe("notification API response mapping", () => {
     });
   });
 
-  it("rejects malformed notification data rather than rendering it", () => {
-    expect(() =>
-      mapNotificationsResponse({
-        code: 200,
-        message: "ok",
-        data: { notifications: [{ ...notification, is_read: "no" }] },
-      }),
-    ).toThrow(AppError);
-  });
 
   it("maps the unread count without loading the full list", () => {
     expect(

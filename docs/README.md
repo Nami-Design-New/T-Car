@@ -558,6 +558,20 @@ HTML smoke in both locales pass; the
 account profile redirects guests to sign-in and an unknown car ID renders
 `NEXT_NOT_FOUND`. Authenticated VIP response rendering remains unverified.
 
+**Settings API DTO tolerance fraction (2026-11-26, branch `development`):**
+Removed the endpoint's response-envelope, status-code, and company-size DTO
+guards. The mapper now defaults missing settings data and company sizes, while
+field-level mapping continues to omit unusable optional values. Focused settings
+API tests pass; the full suite and production build were not run by request.
+
+**App-wide API DTO tolerance fraction (2026-11-26, branch `development`,
+prepared; commit pending):** Removed runtime response-envelope and DTO-shape guards from
+feature API mappers, retaining field-specific sanitization and write/business
+validation. Includes auth, account, bank accounts, car details, cars, cities,
+home, notifications, orders, phone countries, rental search, and wallet;
+points, referrals, and rewards already use tolerant field mappers. Focused API
+tests pass (210 tests across 16 API test files); no full suite or build run.
+
 **My Account VIP banner fraction (2026-11-26, branch `feature/rewards-tiers`,
 commit `cb7bf07`), done:** The account sections read personalized VIP
 settings on the server and show the reference banner above their navigation when
@@ -739,6 +753,7 @@ describe the guest case.
 | `account` (profile, notifications) |         Yes          |                                               Yes (scoped to the session user)                                                | Yes (Server Actions: save, phone change send and verify, license upload, delete, notification read/delete/token registration) | Profile reads, edits, and phone OTP requests use the live API; phone verification is unavailable until P5, and license and delete writes remain mocked. The profile tab composes separate profile, phone, license, and deletion flows with shared pending-action coordination. Routes per section with a shared layout and `AccountNav`; the loyalty points summary is shown in the account layout and `/account/points` owns the points history view. Notifications now own their live API in `features/notifications`: typed `GET /notifications` and `/notifications/unread-count`, read/read-all/delete/delete-all actions, and `POST /firebase-token`. The server layout reads only the lightweight count for the header badge. The browser registers the Firebase service worker, stores its web FCM token after permission, and refreshes on foreground messages; background delivery needs Firebase's web-push/VAPID configuration in the deployed project. Common success/failure results now use `shared/ui/Dialog`. Profile save and change/verify phone use RHF + Zod (`validation.ts`) with the schemas re-parsed in the actions (doc 9 fraction 2). License upload uses RHF + Zod (doc 9 fraction 3); left: opening the license details is still a TODO, and remaining dialogs                                                                                                                                                                                                                |
 | `layout`                           |         Yes          |                                                              n/a                                                              |                                                              n/a                                                              | The header shell and footer render on the server; mobile navigation uses a fixed bottom bar for account, bookings, rewards, and More (Figma account, booking, and gift icons); More opens an accessible modal side drawer with header links and language control; NAV_LINKS marks the current home-page hash with aria-current. The user menu uses `Menu`. Left: trimming the client messages (doc 2 step 7), the language switcher on `Menu`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `settings` (VIP data)              |         Yes          | Yes: `GET /settings` sends the token when signed in and maps the VIP fields |                                                              n/a                                                              | Data fraction done (5f4e944); the account banner uses the personalized package name and WhatsApp number when `is_vip` is true. |
+| Feature API response handling      |         Yes          | Feature API mappers use declared response types without runtime envelope or DTO-shape guards |                                                              n/a                                                              | Prepared as one app-wide fraction on `development`; focused API tests pass (210 tests across 16 API test files). Field-specific sanitization and write/business validation remain. |
 | `rewards` (tier details)           |         Yes          | Yes: tier detail data through `features/rewards/queries.ts` |                                                              n/a                                                              | Earning guidance is in a dialog opened from the bottom of every tier detail page; this UI fraction is done. Live E7 feature perks use `key` and `title`; any backend `code` is ignored (2026-11-26 follow-up, awaiting commit). |
 
 **Rewards API (branch `feature/rewards-api`), fraction R0 (2026-11-25), done:**
@@ -1050,6 +1065,16 @@ dialog uses the existing three localized `PerkRow` designs and closes by
 Escape, close button, or backdrop. Focused tier tests, typecheck, lint (one
 existing warning), production build, and signed-out route smoke pass; a
 signed-in visual check remains open.
+
+**Rewards earning values from settings (2026-11-26, branch `development`),
+awaiting commit approval:** `GET /settings` now maps `points_to_currency`,
+`referal_reword_value`, and `rate_reword_point` into `AppSettings.rewards`
+(`pointsToCurrency`, `referralRewardPoints`, `rateRewardPoints`), defaulting to
+1/500/50 when a value is missing or not a positive integer. The "How to earn
+points?" dialog on every tier detail page and the invite hero, steps, and terms
+dialog on `/account/referrals` read those values instead of hardcoded points.
+Focused tests, typecheck, and lint (one pre-existing booking-modal warning)
+pass; build and route smoke are pending.
 
 **Rewards fraction RW3 (2026-11-24, branch `feature/rewards`), done:**
 `/account/rewards/cards` shows the points balance, history link, and discount

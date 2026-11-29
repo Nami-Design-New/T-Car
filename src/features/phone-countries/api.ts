@@ -29,39 +29,9 @@ const CALLING_CODE_SEARCH = /^\+?\d+$/;
 /** One page that holds every country (TEST has 9). Revisit if the list passes 100. */
 const ALL_COUNTRIES = 100;
 
-/** Checks only the fields the app reads; anything else in the item is ignored. */
-function isCountryDto(value: unknown): value is CountryDto {
-  if (typeof value !== "object" || value === null) return false;
-  const item = value as Record<string, unknown>;
-  return (
-    typeof item.id === "number" &&
-    typeof item.title === "string" &&
-    typeof item.phone_code === "string" &&
-    (item.image === null || typeof item.image === "string")
-  );
-}
-
-/**
- * The page's countries, or a `server` AppError when the shape is wrong, so
- * `PhoneField` shows its error/retry state instead of rendering broken rows.
- */
-function countriesOf(page: ApiPage<unknown>): CountryDto[] {
-  if (!Array.isArray(page.data) || !page.data.every(isCountryDto)) {
-    throw new AppError("server");
-  }
-  return page.data;
-}
-
 /** The page to load next, or `null` on the last page. */
-function nextPage(page: ApiPage<unknown>): number | null {
-  const pagination = page.pagination as
-    ApiPage<unknown>["pagination"] | undefined;
-  if (
-    typeof pagination?.current_page !== "number" ||
-    typeof pagination.last_page !== "number"
-  ) {
-    throw new AppError("server");
-  }
+function nextPage(page: ApiPage<CountryDto>): number | null {
+  const pagination = page.pagination;
   return pagination.current_page < pagination.last_page
     ? pagination.current_page + 1
     : null;
@@ -101,12 +71,12 @@ export const phoneCountriesApi: PhoneCountriesApi = {
     // returned (not `limit`), because PhoneField picks the exact one itself.
     if (CALLING_CODE_SEARCH.test(term)) {
       const digits = term.replace(/^\+/, "");
-      const page = await http.get<ApiPage<unknown>>("/countries", {
+      const page = await http.get<ApiPage<CountryDto>>("/countries", {
         query: { per_page: ALL_COUNTRIES },
         signal,
       });
       return {
-        items: countriesOf(page)
+        items: page.data
           .filter((country) =>
             country.phone_code.replace(/^\+/, "").startsWith(digits),
           )
@@ -117,7 +87,7 @@ export const phoneCountriesApi: PhoneCountriesApi = {
 
     // Browsing or a name search: the backend pages and filters. An empty
     // search is left out of the query (the client drops `undefined`).
-    const page = await http.get<ApiPage<unknown>>("/countries", {
+    const page = await http.get<ApiPage<CountryDto>>("/countries", {
       query: {
         page: pageNumber(cursor),
         per_page: Math.max(1, Math.floor(limit)),
@@ -127,7 +97,7 @@ export const phoneCountriesApi: PhoneCountriesApi = {
     });
     const next = nextPage(page);
     return {
-      items: countriesOf(page).map(toPhoneCountry),
+      items: page.data.map(toPhoneCountry),
       nextCursor: next === null ? null : String(next),
     };
   },

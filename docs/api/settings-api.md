@@ -81,7 +81,9 @@ number; a signed-in TEST response has not yet been observed.
 | `about_us_url`, `terms_url`, `privacy_policy_url` | `AppSettings.links` | Footer (About us, terms, privacy), register form consent (`useSiteLinksStore`) |
 | `is_vip`, `vip_packages`, `whatsapp_number` | `AppSettings.isVip`, `vipPackages`, `whatsappNumber` | My Account VIP banner (signed-in settings read) |
 
-The mapper keeps each of these optional: an unusable value is left out
+The endpoint response envelope, status code, and `company_sizes` entries are
+not runtime-validated. Missing `data` or `company_sizes` defaults to an empty
+settings object or list. The mapper still omits unusable optional field values
 instead of failing the whole settings read.
 
 ## 4. Feature fractions
@@ -97,6 +99,7 @@ verified per `AGENTS.md`.
 | S2 | `min_filter_price`, `max_filter_price` | `PRICE_MIN = 100`, `PRICE_MAX = 30000`, defined twice: `features/cars/hooks/useUrlCarFilters.ts` and `features/cars/searchParams.ts`; used by `CarFilters` (price slider) and the URL parsing | Use the API bounds 5â€“55 as the allowed minimum and maximum. Remove the `$` display and render the price with the SAR `Price` component. |
 | S3 | `latitude`, `longitude`, `region`, `distance` | `shared/ui/MapLocationModal/MapLocationModal.tsx`: fixed center `24.7136, 46.6753` (Riyadh). The guest location (`shared/lib/guest-location.ts`) has no default. No search radius in the app. | Use `latitude` / `longitude` as the map default center. Do not use `region` or `distance` for now (Q3 and Q5). |
 | S4 | `is_vip`, `vip_packages`, `whatsapp_number` | No VIP banner; `/settings` used the anonymous client | Data fraction done (5f4e944, 2026-11-26): send bearer when signed in, map the three fields, and avoid caching a customer-specific response. UI fraction: show the package name and WhatsApp link in My Account when `is_vip` is true. |
+| S5 | Settings response envelope, status code, and `company_sizes` entries | `features/settings/api.ts` response mapper | Done (2026-11-26, branch `development`): remove the runtime DTO guards; missing response data or company sizes defaults to empty settings values. |
 | ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â | `app_icon_url`, `splash_image_url` | Not applicable | Mobile app assets; the web app keeps its own icon (`src/app/icon.svg`). Not planned. |
 
 The response also contains `rewards_screen_showing`, but the web app has no points/rewards section in scope; this switch is documented as observed and is not planned for web integration.

@@ -1,6 +1,5 @@
 import "server-only";
-import type { ApiPage, ApiPagination } from "@/services/http/envelope";
-import { isApiEnvelope } from "@/services/http/envelope";
+import type { ApiEnvelope, ApiPage } from "@/services/http/envelope";
 import { serverHttp } from "@/services/http/server";
 import { AppError } from "@/shared/lib/errors";
 import { toPage, type Page } from "@/shared/lib/pagination";
@@ -140,6 +139,30 @@ interface BookingReviewResultDto {
   has_driver: boolean;
 }
 
+interface CouponPricingDto {
+  id: number;
+  car_price: number;
+  price: number;
+  count: number;
+  delivery_fee: number;
+  service_fee: number;
+  completion_fee: number;
+  discount: number;
+  coupon_code: string | null;
+  coupon_discount: number;
+  additional_services_cost: number;
+  total_price: number;
+  tax_value: number;
+  final_price: number;
+  tax_rate: number;
+  tax_rate_type: string;
+  service_fee_rate: number;
+  service_fee_rate_type: string;
+}
+
+const responseMessage = (value: unknown) =>
+  (value as { message?: string } | null)?.message;
+
 export interface OrderListItemDto {
   id: number;
   car_image: string | null;
@@ -272,58 +295,8 @@ interface CancelConfirmationDto {
   refund_amount: number;
 }
 
-const ORDER_STATUSES = [
-  "start",
-  "new",
-  "accepted",
-  "rejected",
-  "open",
-  "coming",
-  "current",
-  "late",
-  "complete",
-  "cancelled",
-  "suspended",
-] as const satisfies readonly OrderStatus[];
-
-const BOOKING_TYPES = [
-  "daily",
-  "monthly",
-  "station",
-  "airport",
-  "international",
-] as const satisfies readonly BookingType[];
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
-
-const isCancelQuoteDto = (value: unknown): value is CancelQuoteDto =>
-  isRecord(value) &&
-  typeof value.payed_amount === "number" &&
-  typeof value.can_cancel_fee_amount === "number" &&
-  typeof value.cancel_fee_percentage === "number" &&
-  typeof value.total === "number";
-
-const isCancelConfirmationDto = (
-  value: unknown,
-): value is CancelConfirmationDto =>
-  isRecord(value) &&
-  isId(value.id) &&
-  typeof value.order_number === "string" &&
-  value.status === "cancelled" &&
-  isFiniteNumber(value.cancellation_fee) &&
-  isFiniteNumber(value.refund_amount);
-
 export function mapCancelQuoteResponse(response: unknown): CancelQuote {
-  const data = isApiEnvelope(response) ? response.data : undefined;
-  if (
-    !isApiEnvelope(response) ||
-    response.code !== 200 ||
-    !isCancelQuoteDto(data)
-  ) {
-    throw new AppError("server");
-  }
-
+  const { data } = response as ApiEnvelope<CancelQuoteDto>;
   return {
     paidAmount: data.payed_amount,
     cancellationFee: data.can_cancel_fee_amount,
@@ -332,258 +305,13 @@ export function mapCancelQuoteResponse(response: unknown): CancelQuote {
   };
 }
 
-/** Validates E8's successful cancellation response without assuming detail-only fields. */
 export function mapCancelConfirmationResponse(response: unknown): void {
-  const data = isApiEnvelope(response) ? response.data : undefined;
-  if (
-    !isApiEnvelope(response) ||
-    response.code !== 200 ||
-    !isCancelConfirmationDto(data)
-  ) {
-    throw new AppError("server");
-  }
-}
-
-const isFiniteNumber = (value: unknown): value is number =>
-  typeof value === "number" && Number.isFinite(value);
-
-const isNonnegativeInteger = (value: unknown): value is number =>
-  typeof value === "number" && Number.isInteger(value) && value >= 0;
-
-const isNullableNumber = (value: unknown): value is number | null =>
-  value === null || isFiniteNumber(value);
-
-const isNullableString = (value: unknown): value is string | null =>
-  value === null || typeof value === "string";
-
-const isId = (value: unknown): value is number =>
-  typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
-
-/** A plain decimal such as "24.7136" (no hex, exponent, or spaces). */
-const isNumericString = (value: unknown): value is string =>
-  typeof value === "string" && /^-?\d+(?:\.\d+)?$/.test(value);
-
-const isOrderCoordinate = (value: unknown): value is OrderCoordinate =>
-  value === null || isFiniteNumber(value) || isNumericString(value);
-
-/**
- * E6 sends 'YYYY-MM-DD HH:mm' (§4.2); a 'T' separator and seconds are also
- * accepted. It must be a real date: rendering an invalid one would throw.
- */
-const isListDate = (value: string) =>
-  /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?$/.test(value) &&
-  !Number.isNaN(new Date(value.replace(" ", "T")).getTime());
-
-const isOrderStatus = (value: unknown): value is OrderStatus =>
-  ORDER_STATUSES.some((status) => status === value);
-
-const isBookingType = (value: unknown): value is BookingType =>
-  BOOKING_TYPES.some((type) => type === value);
-
-const isDatePart = (value: unknown): value is string =>
-  typeof value === "string" &&
-  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-  !Number.isNaN(new Date(`${value}T00:00:00`).getTime());
-
-const isTimePart = (value: unknown): value is string =>
-  typeof value === "string" &&
-  /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(value);
-
-const isAvailabilityHour = (value: unknown): value is string =>
-  typeof value === "string" && /^(?:[01]\d|2[0-3])$/.test(value);
-
-function isAvailabilityDto(value: unknown): value is AvailabilityDto {
-  return (
-    isRecord(value) &&
-    Array.isArray(value.slots) &&
-    value.slots.every((slot) => isRecord(slot) && isAvailabilityHour(slot.time))
-  );
-}
-
-const isDateTime = (value: unknown): value is string =>
-  typeof value === "string" &&
-  /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value) &&
-  !Number.isNaN(new Date(value.replace(" ", "T")).getTime());
-
-function isLookup(value: unknown): value is LookupDto {
-  return (
-    isRecord(value) &&
-    isId(value.id) &&
-    typeof value.title === "string" &&
-    isNullableString(value.logo)
-  );
-}
-
-function isOrderCar(value: unknown): value is OrderCarDto {
-  return (
-    isRecord(value) &&
-    isId(value.id) &&
-    isNullableString(value.image_url) &&
-    typeof value.year === "number" &&
-    Number.isInteger(value.year) &&
-    typeof value.company_name === "string" &&
-    isNullableString(value.company_logo) &&
-    isFiniteNumber(value.lower_price) &&
-    isFiniteNumber(value.max_price) &&
-    isFiniteNumber(value.rate) &&
-    isNullableString(value.note) &&
-    isLookup(value.brand) &&
-    isLookup(value.type) &&
-    typeof value.has_offer === "boolean" &&
-    "offer" in value
-  );
-}
-
-function isOrderBranch(value: unknown): value is OrderBranchDto {
-  return (
-    isRecord(value) &&
-    isId(value.id) &&
-    typeof value.title === "string" &&
-    isNullableNumber(value.distance_km) &&
-    isNumericString(value.latitude) &&
-    isNumericString(value.longitude) &&
-    typeof value.place_id === "string" &&
-    typeof value.region === "string" &&
-    typeof value.address === "string" &&
-    isNullableString(value.logo)
-  );
-}
-
-function isPickupLocation(
-  value: unknown,
-): value is OrderDto["pickup_location"] {
-  return (
-    isRecord(value) &&
-    isOrderCoordinate(value.pickup_lat) &&
-    isOrderCoordinate(value.pickup_long) &&
-    isNullableString(value.address)
-  );
-}
-
-function isDeliveryLocation(
-  value: unknown,
-): value is OrderDto["delivery_location"] {
-  return (
-    isRecord(value) &&
-    isOrderCoordinate(value.delivery_lat) &&
-    isOrderCoordinate(value.delivery_long) &&
-    isNullableString(value.address)
-  );
-}
-
-function isOrderDto(value: unknown): value is OrderDto {
-  if (!isRecord(value) || !isRecord(value.my_rating)) return false;
-  const numbers = [
-    value.car_price,
-    value.price,
-    value.count,
-    value.delivery_fee,
-    value.service_fee,
-    value.completion_fee,
-    value.discount,
-    value.coupon_discount,
-    value.additional_services_cost,
-    value.total_price,
-    value.tax_value,
-    value.final_price,
-    value.cancellation_fee,
-    value.refund_amount,
-    value.tax_rate,
-    value.service_fee_rate,
-  ];
-  return (
-    isId(value.id) &&
-    typeof value.order_number === "string" &&
-    isId(value.user_id) &&
-    isOrderCar(value.car) &&
-    isOrderStatus(value.status) &&
-    isNullableNumber(value.late_hours) &&
-    isBookingType(value.booking_type) &&
-    typeof value.delivery_type === "string" &&
-    isDatePart(value.pickup_day) &&
-    isDatePart(value.delivery_day) &&
-    isTimePart(value.pickup_time) &&
-    isTimePart(value.delivery_time) &&
-    isPickupLocation(value.pickup_location) &&
-    isDeliveryLocation(value.delivery_location) &&
-    isOrderBranch(value.branch) &&
-    isNullableString(value.note) &&
-    numbers.every(isFiniteNumber) &&
-    isNonnegativeInteger(value.count) &&
-    isNullableString(value.coupon_code) &&
-    typeof value.tax_rate_type === "string" &&
-    typeof value.service_fee_rate_type === "string" &&
-    typeof value.pay_extension === "boolean" &&
-    (value.pending_extension_id === null || isId(value.pending_extension_id)) &&
-    typeof value.has_modify_request === "boolean" &&
-    (value.modify_request_pending_payment === undefined ||
-      typeof value.modify_request_pending_payment === "boolean") &&
-    (value.modify_request_payment_amount === undefined ||
-      isNullableNumber(value.modify_request_payment_amount)) &&
-    (value.has_driver === undefined || typeof value.has_driver === "boolean") &&
-    typeof value.is_rated === "boolean" &&
-    isNullableNumber(value.my_rating.company_rate) &&
-    isNullableNumber(value.my_rating.driver_rate) &&
-    (value.created_at === null || isDateTime(value.created_at)) &&
-    typeof value.terms === "string"
-  );
-}
-
-function isOrderListItemDto(value: unknown): value is OrderListItemDto {
-  if (!isRecord(value) || !isRecord(value.my_rating)) return false;
-  return (
-    typeof value.id === "number" &&
-    Number.isSafeInteger(value.id) &&
-    value.id >= 1 &&
-    isNullableString(value.car_image) &&
-    typeof value.car_name === "string" &&
-    typeof value.car_year === "number" &&
-    Number.isInteger(value.car_year) &&
-    typeof value.date === "string" &&
-    isListDate(value.date) &&
-    isOrderStatus(value.status) &&
-    isNullableNumber(value.late_hours) &&
-    typeof value.company_name === "string" &&
-    isFiniteNumber(value.company_rate) &&
-    isNullableString(value.company_logo) &&
-    typeof value.is_rated === "boolean" &&
-    isNullableNumber(value.my_rating.company_rate) &&
-    isNullableNumber(value.my_rating.driver_rate)
-  );
-}
-
-function isApiPagination(value: unknown): value is ApiPagination {
-  if (!isRecord(value)) return false;
-  const counts = [
-    value.current_page,
-    value.last_page,
-    value.per_page,
-    value.total,
-  ];
-  return (
-    counts.every(
-      (count) =>
-        typeof count === "number" && Number.isInteger(count) && count >= 0,
-    ) &&
-    (value.from === null ||
-      (typeof value.from === "number" && Number.isInteger(value.from))) &&
-    (value.to === null ||
-      (typeof value.to === "number" && Number.isInteger(value.to)))
-  );
+  void (response as ApiEnvelope<CancelConfirmationDto>).data;
 }
 
 export function mapOrdersResponse(value: unknown): Page<OrderListItem> {
-  const pagination = isRecord(value) ? value.pagination : undefined;
-  if (
-    !isApiEnvelope(value) ||
-    value.code !== 200 ||
-    !Array.isArray(value.data) ||
-    !value.data.every(isOrderListItemDto) ||
-    !isApiPagination(pagination)
-  ) {
-    throw new AppError("server");
-  }
-  return toPage(value.data.map(toOrderListItem), pagination);
+  const { data, pagination } = value as ApiPage<OrderListItemDto>;
+  return toPage(data.map(toOrderListItem), pagination);
 }
 
 interface PaymentMethodDto {
@@ -593,27 +321,12 @@ interface PaymentMethodDto {
   type?: string;
 }
 
-function isPaymentMethodDto(value: unknown): value is PaymentMethodDto {
-  return (
-    isRecord(value) &&
-    isId(value.id) &&
-    typeof value.title === "string" &&
-    (value.type === undefined || typeof value.type === "string")
-  );
-}
-
-/** E3 → PaymentOptions. `points` / `points_value` and the Bootstrap `icon` class are not mapped (R13, Q8). */
+/** E3 â†’ PaymentOptions. `points` / `points_value` and the Bootstrap `icon` class are not mapped (R13, Q8). */
 export function mapPaymentOptionsResponse(value: unknown): PaymentOptions {
-  const data = isRecord(value) ? value.data : undefined;
-  if (
-    !isApiEnvelope(value) ||
-    !isRecord(data) ||
-    !Array.isArray(data.payment_methods) ||
-    !data.payment_methods.every(isPaymentMethodDto) ||
-    !isFiniteNumber(data.wallet_balance)
-  ) {
-    throw new AppError("server");
-  }
+  const { data } = value as ApiEnvelope<{
+    payment_methods: PaymentMethodDto[];
+    wallet_balance: number;
+  }>;
   return {
     methods: data.payment_methods.map((method): PaymentMethodOption => ({
       id: String(method.id),
@@ -625,15 +338,17 @@ export function mapPaymentOptionsResponse(value: unknown): PaymentOptions {
 }
 
 /**
- * E5 → PayOrderResult. `data: null` means the wallet paid everything; three
+ * E5 â†’ PayOrderResult. `data: null` means the wallet paid everything; three
  * https links mean a gateway tab (R10). Anything else is a `server` error.
  */
 export function mapPayResponse(value: unknown): PayOrderResult {
-  if (!isApiEnvelope(value)) throw new AppError("server");
-  const { data } = value as { data: unknown };
+  const { data } = value as ApiEnvelope<{
+    payment_url?: string;
+    success_url?: string;
+    fail_url?: string;
+  } | null>;
   if (data === null || data === undefined) return { kind: "paid" };
   if (
-    isRecord(data) &&
     isHttpsUrl(data.payment_url) &&
     isHttpsUrl(data.success_url) &&
     isHttpsUrl(data.fail_url)
@@ -652,11 +367,15 @@ export function mapPayResponse(value: unknown): PayOrderResult {
 
 /** E10 is the same gateway shape as E5, but wallet success returns a booking summary. */
 export function mapExtensionPayResponse(value: unknown): PayExtensionResult {
-  if (!isApiEnvelope(value) || value.code !== 200)
-    throw new AppError("server");
-  const { data } = value as { data: unknown };
+  const { data } = value as ApiEnvelope<{
+    payment_url?: string;
+    success_url?: string;
+    fail_url?: string;
+    id?: number;
+    status?: string;
+    order_number?: string;
+  }>;
   if (
-    isRecord(data) &&
     isHttpsUrl(data.payment_url) &&
     isHttpsUrl(data.success_url) &&
     isHttpsUrl(data.fail_url)
@@ -671,8 +390,7 @@ export function mapExtensionPayResponse(value: unknown): PayExtensionResult {
     };
   }
   if (
-    isRecord(data) &&
-    isId(data.id) &&
+    typeof data.id === "number" &&
     typeof data.status === "string" &&
     typeof data.order_number === "string"
   ) {
@@ -683,18 +401,7 @@ export function mapExtensionPayResponse(value: unknown): PayExtensionResult {
 
 /** E13 rating response. The response is deliberately smaller than OrderDto. */
 export function mapBookingReviewResponse(value: unknown): BookingReviewResult {
-  const data = isRecord(value) ? value.data : undefined;
-  if (
-    !isApiEnvelope(value) ||
-    value.code !== 200 ||
-    !isRecord(data) ||
-    !isFiniteNumber(data.company_rate) ||
-    !isNullableNumber(data.driver_rate) ||
-    typeof data.has_driver !== "boolean"
-  ) {
-    throw new AppError("server");
-  }
-  const rating = data as unknown as BookingReviewResultDto;
+  const { data: rating } = value as ApiEnvelope<BookingReviewResultDto>;
   return {
     showroomRating: rating.company_rate,
     driverRating: rating.driver_rate,
@@ -703,51 +410,17 @@ export function mapBookingReviewResponse(value: unknown): BookingReviewResult {
 }
 
 export function mapAvailabilityResponse(value: unknown): Availability {
-  const data = isRecord(value) ? value.data : undefined;
-  if (!isApiEnvelope(value) || value.code !== 200 || !isAvailabilityDto(data)) {
-    throw new AppError("server");
-  }
+  const { data, message } = value as ApiEnvelope<AvailabilityDto>;
   return {
     slots: data.slots.map((slot) => slot.time),
-    message: value.message,
+    message,
   };
 }
 
 export function mapModificationQuoteResponse(
   value: unknown,
 ): ModificationQuote {
-  const data = isRecord(value) ? value.data : undefined;
-  if (
-    !isApiEnvelope(value) ||
-    value.code !== 200 ||
-    !isRecord(data) ||
-    (data.modification_request_id !== null &&
-      !isId(data.modification_request_id)) ||
-    ![
-      data.count,
-      data.car_price,
-      data.price,
-      data.deliver_fee,
-      data.service_fee,
-      data.completion_fee,
-      data.discount,
-      data.additional_services_cost,
-      data.total_price,
-      data.tax_value,
-      data.final_price,
-      data.new_final_price,
-      data.difference_amount,
-    ].every(isFiniteNumber)
-  )
-    throw new AppError("server");
-  if (
-    (data.special_discount !== undefined &&
-      !isFiniteNumber(data.special_discount)) ||
-    (data.original_final_price !== undefined &&
-      !isFiniteNumber(data.original_final_price))
-  )
-    throw new AppError("server");
-  const quote = data as unknown as ModificationQuoteDto;
+  const { data: quote } = value as ApiEnvelope<ModificationQuoteDto>;
   return {
     modificationRequestId:
       quote.modification_request_id === null
@@ -772,29 +445,7 @@ export function mapModificationQuoteResponse(
 }
 
 export function mapExtensionQuoteResponse(value: unknown): ExtensionQuote {
-  const data = isRecord(value) ? value.data : undefined;
-  if (
-    !isApiEnvelope(value) ||
-    value.code !== 200 ||
-    !isRecord(data) ||
-    ![
-      data.count,
-      data.car_price,
-      data.price,
-      data.additional_services_cost,
-      data.offer_discount,
-      data.late_fee,
-      data.late_days,
-      data.tax_value,
-      data.tax_added_value,
-      data.total_amount,
-    ].every(isFiniteNumber) ||
-    !isDatePart(data.new_delivery_day) ||
-    typeof data.tax_type !== "string"
-  )
-    throw new AppError("server");
-
-  const quote = data as unknown as ExtensionQuoteDto;
+  const { data: quote } = value as ApiEnvelope<ExtensionQuoteDto>;
   return {
     count: quote.count,
     carPrice: quote.car_price,
@@ -812,32 +463,7 @@ export function mapExtensionQuoteResponse(value: unknown): ExtensionQuote {
 }
 
 export function mapPendingExtensionResponse(value: unknown): PendingExtension {
-  const data = isRecord(value) ? value.data : undefined;
-  if (
-    !isApiEnvelope(value) ||
-    value.code !== 200 ||
-    !isRecord(data) ||
-    !isId(data.id) ||
-    typeof data.unit !== "string" ||
-    ![
-      data.count,
-      data.car_price,
-      data.price,
-      data.additional_services_cost,
-      data.offer_discount,
-      data.service_fee,
-      data.late_fee,
-      data.tax_value,
-      data.tax_added_value,
-      data.total_amount,
-    ].every(isFiniteNumber) ||
-    !isDatePart(data.original_delivery_day) ||
-    !isDatePart(data.new_delivery_day) ||
-    typeof data.tax_type !== "string"
-  )
-    throw new AppError("server");
-
-  const pending = data as unknown as PendingExtensionDto;
+  const { data: pending } = value as ApiEnvelope<PendingExtensionDto>;
   return {
     id: String(pending.id),
     unit: pending.unit,
@@ -881,11 +507,8 @@ const toCoordinate = (value: OrderCoordinate): number | null =>
   value === null ? null : Number(value);
 
 export function mapOrderResponse(value: unknown): Order {
-  logBookingData("order response before DTO validation", value);
-  const data = isRecord(value) ? value.data : undefined;
-  if (!isApiEnvelope(value) || value.code !== 200 || !isOrderDto(data)) {
-    throw new AppError("server");
-  }
+  logBookingData("order response", value);
+  const { data } = value as ApiEnvelope<OrderDto>;
 
   return {
     id: String(data.id),
@@ -1142,52 +765,25 @@ export function mapCouponResponse(
   value: unknown,
   orderId: string,
 ): CouponPricing {
-  const data = isApiEnvelope(value) ? value.data : undefined;
-  if (
-    !isApiEnvelope(value) ||
-    value.code !== 200 ||
-    !isRecord(data) ||
-    !isId(data.id) ||
-    String(data.id) !== orderId ||
-    !isNullableString(data.coupon_code) ||
-    typeof data.tax_rate_type !== "string" ||
-    typeof data.service_fee_rate_type !== "string" ||
-    !isNonnegativeInteger(data.count) ||
-    ![
-      data.car_price,
-      data.price,
-      data.delivery_fee,
-      data.service_fee,
-      data.completion_fee,
-      data.discount,
-      data.coupon_discount,
-      data.additional_services_cost,
-      data.total_price,
-      data.tax_value,
-      data.final_price,
-      data.tax_rate,
-      data.service_fee_rate,
-    ].every(isFiniteNumber)
-  ) {
-    throw new AppError("server");
-  }
+  const { data } = value as ApiEnvelope<CouponPricingDto>;
+  if (String(data.id) !== orderId) throw new AppError("server");
   return {
-    carPrice: data.car_price as number,
-    price: data.price as number,
+    carPrice: data.car_price,
+    price: data.price,
     count: data.count,
-    deliveryFee: data.delivery_fee as number,
-    serviceFee: data.service_fee as number,
-    completionFee: data.completion_fee as number,
-    discount: data.discount as number,
+    deliveryFee: data.delivery_fee,
+    serviceFee: data.service_fee,
+    completionFee: data.completion_fee,
+    discount: data.discount,
     couponCode: data.coupon_code,
-    couponDiscount: data.coupon_discount as number,
-    additionalServicesCost: data.additional_services_cost as number,
-    totalPrice: data.total_price as number,
-    taxValue: data.tax_value as number,
-    finalPrice: data.final_price as number,
-    taxRate: data.tax_rate as number,
+    couponDiscount: data.coupon_discount,
+    additionalServicesCost: data.additional_services_cost,
+    totalPrice: data.total_price,
+    taxValue: data.tax_value,
+    finalPrice: data.final_price,
+    taxRate: data.tax_rate,
     taxRateType: data.tax_rate_type,
-    serviceFeeRate: data.service_fee_rate as number,
+    serviceFeeRate: data.service_fee_rate,
     serviceFeeRateType: data.service_fee_rate_type,
   };
 }
@@ -1205,7 +801,7 @@ async function applyCoupon(
     );
     return ok(
       mapCouponResponse(response, orderId),
-      isApiEnvelope(response) ? response.message : undefined,
+      responseMessage(response),
     );
   } catch (error) {
     return fail(error);
@@ -1247,7 +843,7 @@ async function payOrder(
       path: "/booking/pay",
       data: response,
     });
-    const message = isApiEnvelope(response) ? response.message : undefined;
+    const message = responseMessage(response);
     return ok(mapPayResponse(response), message);
   } catch (error) {
     return fail(error);
@@ -1269,7 +865,7 @@ async function payModification(
     const response = await serverHttp.post(path, form);
     logBookingData("response", { method: "POST", path, data: response });
     logBookingData("modification payment response before validation", response);
-    const message = isApiEnvelope(response) ? response.message : undefined;
+    const message = responseMessage(response);
     return ok(mapPayResponse(response), message);
   } catch (error) {
     return fail(error);
@@ -1292,7 +888,7 @@ async function payExtension(
   try {
     const form = toExtensionFormData(request);
     const response = await serverHttp.post(path, form);
-    const message = isApiEnvelope(response) ? response.message : undefined;
+    const message = responseMessage(response);
     return ok(mapExtensionPayResponse(response), message);
   } catch (error) {
     return fail(error);
@@ -1356,7 +952,7 @@ async function payPendingExtension(
     const payment = mapExtensionPayResponse(response);
     return ok(
       payment,
-      isApiEnvelope(response) ? response.message : undefined,
+      responseMessage(response),
     );
   } catch (error) {
     return fail(error);
@@ -1370,7 +966,7 @@ async function cancelBooking(id: string): Promise<string | undefined> {
   const response = await serverHttp.post(path, undefined, { query });
   logBookingData("response", { method: "POST", path, data: response });
   mapCancelConfirmationResponse(response);
-  return isApiEnvelope(response) ? response.message : undefined;
+  return responseMessage(response);
 }
 
 export function toBookingReviewFormData(input: BookingReviewInput): FormData {

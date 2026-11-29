@@ -346,11 +346,11 @@
       "earnTitle": "كيف تكسب النقاط؟",
       "earn": {
         "tripTitle": "أكمل رحلة",
-        "tripDescription": "1 نقطة لكل 1 ﷼ تدفعه في الإيجار",
+        "tripDescription": "{points} نقطة لكل 1 ﷼ تدفعه في الإيجار",
         "reviewTitle": "قيّم تجربتك",
-        "reviewDescription": "+50 نقطة بعد كل رحلة مكتملة",
+        "reviewDescription": "+{points} نقطة بعد كل رحلة مكتملة",
         "inviteTitle": "ادعُ صديقًا",
-        "inviteDescription": "+500 نقطة عند أول حجز مكتمل لصديقك"
+        "inviteDescription": "+{points} نقطة عند أول حجز مكتمل لصديقك"
       }
     },
     "info": "تُضاف النقاط إلى رصيد الاستبدال بعد اكتمال الحجز فقط. الصرف لا يؤثر على المستوى."

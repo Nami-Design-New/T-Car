@@ -8,7 +8,7 @@ vi.mock("@/services/http/server", () => ({
   publicServerHttp: { get },
 }));
 
-import { cityCarsApi, isCompanyCarsGroup, mapCompanyCarsGroup } from "./api";
+import { cityCarsApi, mapCompanyCarsGroup } from "./api";
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -67,7 +67,6 @@ const group = {
 
 describe("company car groups", () => {
   it("accepts the observed group and maps its office and cars", () => {
-    expect(isCompanyCarsGroup(group)).toBe(true);
     expect(mapCompanyCarsGroup(group)).toEqual({
       office: {
         id: "1",
@@ -147,14 +146,6 @@ describe("company car groups", () => {
     expect(cars[0].originalPrice).toBeUndefined();
   });
 
-  it("rejects a group with a malformed car", () => {
-    const { brand: _brand, ...withoutBrand } = plainCar;
-    expect(isCompanyCarsGroup({ ...group, cars: [withoutBrand] })).toBe(false);
-    expect(
-      isCompanyCarsGroup({ ...group, cars: [{ ...plainCar, offer: {} }] }),
-    ).toBe(false);
-    expect(isCompanyCarsGroup({ ...group, company_id: "1" })).toBe(false);
-  });
 });
 
 const pageOf = (data: unknown, current = 1, last = 1) => ({
@@ -227,17 +218,6 @@ describe("cityCarsApi.listCityCars", () => {
     });
   });
 
-  it("throws a server error for a malformed group or a missing pagination", async () => {
-    get.mockResolvedValueOnce(pageOf([{ ...group, cars: [{}] }]));
-    await expect(
-      cityCarsApi.listCityCars("en", { region: "منطقة الرياض" }, 1),
-    ).rejects.toMatchObject({ kind: "server" });
-
-    get.mockResolvedValueOnce({ data: [group], message: "", code: 200 });
-    await expect(
-      cityCarsApi.listCityCars("en", { region: "منطقة الرياض" }, 1),
-    ).rejects.toMatchObject({ kind: "server" });
-  });
 
   it("propagates a backend validation error", async () => {
     const invalid = new AppError("validation", undefined, 422, undefined, {
@@ -278,13 +258,6 @@ describe("cityCarsApi.listCompanyCars", () => {
     });
   });
 
-  it("throws a server error for a malformed car", async () => {
-    get.mockResolvedValue(pageOf([{ id: 1 }]));
-
-    await expect(
-      cityCarsApi.listCompanyCars("en", "12", { region: "مكة المكرمة" }, 2),
-    ).rejects.toMatchObject({ kind: "server" });
-  });
 });
 
 describe("cityCarsApi.listHomeOfferCars", () => {
@@ -329,13 +302,6 @@ describe("cityCarsApi.listHomeOfferCars", () => {
     });
   });
 
-  it("rejects an offer-cars response with a malformed car", async () => {
-    get.mockResolvedValue(pageOf([{ id: 3 }]));
-
-    await expect(
-      cityCarsApi.listHomeOfferCars("en", 1, 1),
-    ).rejects.toMatchObject({ kind: "server" });
-  });
 });
 
 describe("cityCarsApi.listHomeCarefullyChosenCars", () => {

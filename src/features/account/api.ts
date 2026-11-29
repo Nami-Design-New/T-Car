@@ -1,8 +1,7 @@
 import "server-only";
-import { isApiEnvelope, type ApiEnvelope } from "@/services/http/envelope";
+import type { ApiEnvelope } from "@/services/http/envelope";
 import { serverHttp } from "@/services/http/server";
 import { env } from "@/shared/config/env";
-import { AppError } from "@/shared/lib/errors";
 import { fail, ok, type Result } from "@/shared/lib/result";
 import type { SavedLocation } from "@/shared/lib/location";
 import type { PhoneFieldValue } from "@/shared/lib/phone";
@@ -36,18 +35,6 @@ interface ProfileUserDto {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
-
-function isProfileUserDto(value: unknown): value is ProfileUserDto {
-  return (
-    isRecord(value) &&
-    typeof value.name === "string" &&
-    typeof value.email === "string" &&
-    typeof value.phone === "string" &&
-    typeof value.phone_code === "string" &&
-    typeof value.birth_date === "string" &&
-    (value.license === null || isRecord(value.license))
-  );
-}
 
 function toUserProfile(user: ProfileUserDto): UserProfile {
   const licenseUrl =
@@ -113,31 +100,20 @@ interface LicenseDto {
   created_at: string;
 }
 
-function isLicenseDto(value: unknown): value is LicenseDto {
-  return (
-    isRecord(value) &&
-    (typeof value.id === "number" || typeof value.id === "string") &&
-    (typeof value.user_id === "number" || typeof value.user_id === "string") &&
-    typeof value.license === "string" &&
-    typeof value.created_at === "string"
-  );
-}
-
 async function getProfile(): Promise<UserProfile> {
-  const response = await serverHttp.get<ApiEnvelope<unknown>>("/profile");
-  if (!isApiEnvelope(response) || !isRecord(response.data)) {
-    throw new AppError("server");
-  }
-  const user = response.data.user;
-  if (!isProfileUserDto(user)) throw new AppError("server");
-  return toUserProfile(user);
+  const response = await serverHttp.get<ApiEnvelope<{ user: ProfileUserDto }>>(
+    "/profile",
+  );
+  return toUserProfile(response.data.user);
 }
 
 async function updateProfile(
   profile: ProfileChanges,
 ): Promise<Result<ProfileChanges>> {
   try {
-    const response = await serverHttp.put<ApiEnvelope<unknown>>(
+    const response = await serverHttp.put<
+      ApiEnvelope<{ user: Pick<ProfileUserDto, "name" | "email" | "birth_date"> }>
+    >(
       "/update-profile",
       {
         name: profile.fullName,
@@ -145,21 +121,7 @@ async function updateProfile(
         birth_date: profile.birthDate,
       },
     );
-    if (
-      !isApiEnvelope(response) ||
-      !isRecord(response.data) ||
-      !isRecord(response.data.user)
-    ) {
-      throw new AppError("server");
-    }
     const user = response.data.user;
-    if (
-      typeof user.name !== "string" ||
-      typeof user.email !== "string" ||
-      typeof user.birth_date !== "string"
-    ) {
-      throw new AppError("server");
-    }
     return ok(
       { fullName: user.name, email: user.email, birthDate: user.birth_date },
       response.message,
@@ -171,7 +133,7 @@ async function updateProfile(
 
 async function sendPhoneCode(phone: PhoneFieldValue): Promise<Result<void>> {
   try {
-    const response = await serverHttp.post<ApiEnvelope<unknown>>(
+    const response = await serverHttp.post<ApiEnvelope<null>>(
       "/auth/request-otp",
       {
         phone: phone.phone,
@@ -179,9 +141,6 @@ async function sendPhoneCode(phone: PhoneFieldValue): Promise<Result<void>> {
         otp_type: "change_phone",
       },
     );
-    if (!isApiEnvelope(response) || response.data !== null) {
-      throw new AppError("server");
-    }
     return ok(undefined, response.message);
   } catch (error) {
     return fail(error);
@@ -193,7 +152,7 @@ async function verifyPhone(
   code: string,
 ): Promise<Result<string>> {
   try {
-    const response = await serverHttp.post<ApiEnvelope<unknown>>(
+    const response = await serverHttp.post<ApiEnvelope<{ user: ProfileUserDto }>>(
       "/auth/verify-otp",
       {
         phone: phone.phone,
@@ -202,13 +161,6 @@ async function verifyPhone(
         otp_type: "change_phone",
       },
     );
-    if (
-      !isApiEnvelope(response) ||
-      !isRecord(response.data) ||
-      !isProfileUserDto(response.data.user)
-    ) {
-      throw new AppError("server");
-    }
     return ok(toUserProfile(response.data.user).phone, response.message);
   } catch (error) {
     return fail(error);
@@ -219,13 +171,10 @@ async function uploadLicense(file: File): Promise<Result<string>> {
   try {
     const formData = new FormData();
     formData.set("license", file);
-    const response = await serverHttp.post<ApiEnvelope<unknown>>(
+    const response = await serverHttp.post<ApiEnvelope<LicenseDto>>(
       "/license",
       formData,
     );
-    if (!isApiEnvelope(response) || !isLicenseDto(response.data)) {
-      throw new AppError("server");
-    }
     return ok(toLicenseUrl(response.data.license), response.message);
   } catch (error) {
     return fail(error);
@@ -235,10 +184,7 @@ async function uploadLicense(file: File): Promise<Result<string>> {
 async function deleteAccount(): Promise<Result<null>> {
   try {
     const response =
-      await serverHttp.delete<ApiEnvelope<unknown>>("/delete-account");
-    if (!isApiEnvelope(response) || response.data !== null) {
-      throw new AppError("server");
-    }
+      await serverHttp.delete<ApiEnvelope<null>>("/delete-account");
     return ok(null, response.message);
   } catch (error) {
     return fail(error);

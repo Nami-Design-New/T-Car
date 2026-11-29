@@ -346,11 +346,11 @@
       "earnTitle": "How to earn points",
       "earn": {
         "tripTitle": "Complete a trip",
-        "tripDescription": "1 point for every SAR 1 spent on a rental",
+        "tripDescription": "{points} points for every SAR 1 spent on a rental",
         "reviewTitle": "Rate your experience",
-        "reviewDescription": "+50 points after each completed trip",
+        "reviewDescription": "+{points} points after each completed trip",
         "inviteTitle": "Invite a friend",
-        "inviteDescription": "+500 points when your friend completes their first booking"
+        "inviteDescription": "+{points} points when your friend completes their first booking"
       }
     },
     "info": "Points are added to your redeemable balance only after a booking is completed. Redeeming points does not affect your tier."

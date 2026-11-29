@@ -41,14 +41,6 @@ describe("availability API", () => {
     });
   });
 
-  it("rejects a malformed E1 slot as a server error", () => {
-    expectServerError(() =>
-      mapAvailabilityResponse({
-        ...availabilityResponse,
-        data: { slots: [{ time: "08:00" }] },
-      }),
-    );
-  });
 
   it("sends the daily rental context using E1 query names", async () => {
     get.mockResolvedValue(availabilityResponse);
@@ -310,33 +302,9 @@ describe("orders list API", () => {
     });
   });
 
-  it("rejects a DTO with a missing field as a server error", () => {
-    const { company_name: _missing, ...item } = response.data[0];
-    expectServerError(() => mapOrdersResponse({ ...response, data: [item] }));
-  });
 
-  it("rejects an unknown status as a server error", () => {
-    expectServerError(() =>
-      mapOrdersResponse({
-        ...response,
-        data: [{ ...response.data[0], status: "mystery" }],
-      }),
-    );
-  });
 
-  it("rejects an impossible date as a server error", () => {
-    expectServerError(() =>
-      mapOrdersResponse({
-        ...response,
-        data: [{ ...response.data[0], date: "2026-13-45 99:99" }],
-      }),
-    );
-  });
 
-  it("rejects a response without pagination as a server error", () => {
-    const { pagination: _missing, ...withoutPagination } = response;
-    expectServerError(() => mapOrdersResponse(withoutPagination));
-  });
 
   it("sends status, page, and per_page to E6", async () => {
     get.mockResolvedValue(response);
@@ -386,37 +354,8 @@ describe("order details API", () => {
     expect(order.couponDiscount).toBe(50);
   });
 
-  it("rejects an OrderDto with a missing field", () => {
-    const { order_number: _missing, ...data } = orderResponse.data;
-    expectServerError(() => mapOrderResponse({ ...orderResponse, data }));
-  });
 
-  it("rejects an unknown details status", () => {
-    expectServerError(() =>
-      mapOrderResponse({
-        ...orderResponse,
-        data: { ...orderResponse.data, status: "mystery" },
-      }),
-    );
-  });
 
-  it("rejects a non-numeric coordinate and accepts an unknown delivery type", () => {
-    expectServerError(() =>
-      mapOrderResponse({
-        ...orderResponse,
-        data: {
-          ...orderResponse.data,
-          branch: { ...orderResponse.data.branch, latitude: "0x1A" },
-        },
-      }),
-    );
-    // The guard accepts any string: booking 153 answers from_location (Q5b).
-    const order = mapOrderResponse({
-      ...orderResponse,
-      data: { ...orderResponse.data, delivery_type: "by_drone" },
-    });
-    expect(order.deliveryType).toBe("by_drone");
-  });
 
   it("accepts null location fields", () => {
     const order = mapOrderResponse({
@@ -604,14 +543,6 @@ describe("payment options API (E3)", () => {
     expect(methods).toEqual([{ id: "6", title: "Online Payment", type: "" }]);
   });
 
-  it("rejects a missing wallet balance as a server error", () => {
-    expectServerError(() =>
-      mapPaymentOptionsResponse({
-        ...paymentOptionsResponse,
-        data: { payment_methods: [] },
-      }),
-    );
-  });
 
   it("requests E3 for the order", async () => {
     get.mockResolvedValue(paymentOptionsResponse);
@@ -852,21 +783,6 @@ describe("cancel API (E8)", () => {
     });
   });
 
-  it("rejects a cancellation response that did not cancel the booking", () => {
-    expectServerError(() =>
-      mapCancelConfirmationResponse({
-        data: {
-          id: 291,
-          order_number: "ORD-5734F237",
-          status: "coming",
-          cancellation_fee: 4,
-          refund_amount: 199.72,
-        },
-        message: "Booking fetched successfully.",
-        code: 200,
-      }),
-    );
-  });
 });
 
 describe("airport and station draft bodies (create-booking doc)", () => {

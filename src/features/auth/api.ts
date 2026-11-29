@@ -1,5 +1,5 @@
 import "server-only";
-import { isApiEnvelope, type ApiEnvelope } from "@/services/http/envelope";
+import type { ApiEnvelope } from "@/services/http/envelope";
 import {
   publicServerHttp,
   serverHttp,
@@ -90,35 +90,6 @@ export interface VerifyOtpData {
   current_step: OnboardingStepDto;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
-
-const isNullableString = (value: unknown) =>
-  value === null || typeof value === "string";
-
-/** Checks the fields sign-in reads; balances and profile details are ignored. */
-function isUserDto(value: unknown): value is UserDto {
-  return (
-    isRecord(value) &&
-    typeof value.id === "number" &&
-    typeof value.phone === "string" &&
-    typeof value.phone_code === "string" &&
-    isNullableString(value.name) &&
-    isNullableString(value.email)
-  );
-}
-
-function isVerifyOtpData(value: unknown): value is VerifyOtpData {
-  return (
-    isRecord(value) &&
-    isUserDto(value.user) &&
-    typeof value.token === "string" &&
-    value.token !== "" &&
-    typeof value.new_user === "boolean" &&
-    isNullableString(value.current_step)
-  );
-}
-
 function toAuthUser(user: UserDto): AuthUser {
   return {
     id: String(user.id),
@@ -151,19 +122,10 @@ export interface ProfileStepData {
   current_step: OnboardingStepDto;
 }
 
-function isProfileStepData(value: unknown): value is ProfileStepData {
-  return (
-    isRecord(value) &&
-    isUserDto(value.user) &&
-    isNullableString(value.current_step)
-  );
-}
-
 /** Maps a profile-step response (`/complete-profile`, `/assign-location`). */
-function toProfileStepResult(response: unknown): ProfileStepResult {
-  if (!isApiEnvelope(response) || !isProfileStepData(response.data)) {
-    throw new AppError("server");
-  }
+function toProfileStepResult(
+  response: ApiEnvelope<ProfileStepData>,
+): ProfileStepResult {
   const { user, current_step } = response.data;
   return {
     user: toAuthUser(user),
@@ -174,7 +136,6 @@ function toProfileStepResult(response: unknown): ProfileStepResult {
 
 /** The success message of a write whose `data` the app does not read. */
 function messageOf(response: ApiEnvelope<unknown>): string {
-  if (!isApiEnvelope(response)) throw new AppError("server");
   return response.message;
 }
 
@@ -200,14 +161,10 @@ const httpAuthApi: AuthApi = {
       otp: code,
       otp_type: "login",
     };
-    const response = await publicServerHttp.post<ApiEnvelope<unknown>>(
+    const response = await publicServerHttp.post<ApiEnvelope<VerifyOtpData>>(
       "/auth/verify-otp",
       body,
     );
-    if (!isApiEnvelope(response) || !isVerifyOtpData(response.data)) {
-      // Never log the response: `data.token` grants API access.
-      throw new AppError("server");
-    }
     const { user, token, current_step } = response.data;
     return {
       accessToken: token,
@@ -224,7 +181,7 @@ const httpAuthApi: AuthApi = {
       ...(referralCode ? { referal_code: referralCode } : {}),
     };
     return toProfileStepResult(
-      await tokenServerHttp(accessToken).post<ApiEnvelope<unknown>>(
+      await tokenServerHttp(accessToken).post<ApiEnvelope<ProfileStepData>>(
         "/complete-profile",
         body,
       ),
@@ -239,7 +196,10 @@ const httpAuthApi: AuthApi = {
       region,
     };
     return toProfileStepResult(
-      await serverHttp.post<ApiEnvelope<unknown>>("/assign-location", body),
+      await serverHttp.post<ApiEnvelope<ProfileStepData>>(
+        "/assign-location",
+        body,
+      ),
     );
   },
 

@@ -8,6 +8,7 @@ export {
   BOOKING_TYPES,
   DEFAULT_BOOKING_TYPES,
   DEFAULT_PRICE_FILTER_RANGE,
+  DEFAULT_REWARDS_SETTINGS,
   isBookingTypeEnabled,
 } from "./model";
 export type {
@@ -18,6 +19,7 @@ export type {
   ContactSettings,
   MapDefaultPosition,
   PriceFilterRange,
+  RewardsSettings,
   SiteLinks,
   SiteSettings,
   VipSettings,

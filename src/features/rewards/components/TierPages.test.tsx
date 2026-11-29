@@ -75,6 +75,12 @@ const summary: RewardsSummary = {
   ],
 };
 
+const rewards = {
+  pointsToCurrency: 3,
+  referralRewardPoints: 1000,
+  rateRewardPoints: 1000,
+};
+
 describe("reward tier pages", () => {
   it("renders reached, current, and locked cards with progress only on current", () => {
     renderWithIntl(<AllTiersPage summary={summary} />);
@@ -98,7 +104,9 @@ describe("reward tier pages", () => {
     expect(within(cards[2]).getByText("Locked")).toBeInTheDocument();
   });
   it("shows selected tab and upcoming perks for the current tier", () => {
-    renderWithIntl(<TierDetailPage summary={summary} tierId="2" />);
+    renderWithIntl(
+      <TierDetailPage summary={summary} tierId="2" rewards={rewards} />,
+    );
     expect(screen.getByRole("link", { name: "Silver" })).toHaveAttribute(
       "aria-current",
       "page",
@@ -108,7 +116,9 @@ describe("reward tier pages", () => {
   });
   it("opens earning guidance in a dialog from a locked tier", async () => {
     const user = userEvent.setup();
-    renderWithIntl(<TierDetailPage summary={summary} tierId="3" />);
+    renderWithIntl(
+      <TierDetailPage summary={summary} tierId="3" rewards={rewards} />,
+    );
     expect(screen.queryByText("Invite a friend")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "How to earn points" }));
     const dialog = screen.getByRole("dialog", { name: "How to earn points" });
@@ -116,7 +126,13 @@ describe("reward tier pages", () => {
       within(dialog).getByRole("link", { name: /Invite a friend/ }),
     ).toHaveAttribute("href", "/account/referrals");
     expect(within(dialog).getByText("Complete a trip")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("3 points for every SAR 1 spent on a rental"),
+    ).toBeInTheDocument();
     expect(within(dialog).getByText("Rate your experience")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("+1000 points after each completed trip"),
+    ).toBeInTheDocument();
     expect(screen.getByText("Gold benefit")).toBeInTheDocument();
     expect(
       screen.getByText("/ 10,000 tier points").parentElement,
@@ -136,6 +152,7 @@ describe("reward tier pages", () => {
           ),
         }}
         tierId="1"
+        rewards={rewards}
       />,
     );
     expect(screen.getByText("Tier reached")).toBeInTheDocument();
@@ -149,7 +166,9 @@ describe("reward tier pages", () => {
     ).toBeInTheDocument();
   });
   it("shows the Bronze welcome perk with an unlocked check", () => {
-    renderWithIntl(<TierDetailPage summary={summary} tierId="1" />);
+    renderWithIntl(
+      <TierDetailPage summary={summary} tierId="1" rewards={rewards} />,
+    );
     expect(screen.getByText("توك بديت يا وحش")).toBeInTheDocument();
     expect(screen.getByText("Unlocked")).toBeInTheDocument();
   });
@@ -158,6 +177,7 @@ describe("reward tier pages", () => {
       <TierDetailPage
         summary={{ ...summary, tierPoints: 12000 }}
         tierId="2"
+        rewards={rewards}
       />,
     );
     expect(screen.getByText("Tier reached")).toBeInTheDocument();
@@ -172,6 +192,7 @@ describe("reward tier pages", () => {
       <TierDetailPage
         summary={{ ...summary, tierPoints: 25000 }}
         tierId="4"
+        rewards={rewards}
       />,
     );
     expect(screen.queryByText(/Unlocks at/)).not.toBeInTheDocument();

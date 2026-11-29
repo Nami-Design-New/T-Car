@@ -77,6 +77,22 @@ export interface MapDefaultPosition {
   lng: number;
 }
 
+/** Reward-earning rules from GET /settings: per-currency, referral, and rating points. */
+export interface RewardsSettings {
+  /** Points earned per SAR 1 spent on a rental. */
+  pointsToCurrency: number;
+  /** Points earned for a referral's first completed booking. */
+  referralRewardPoints: number;
+  /** Points earned for rating/reviewing a completed trip. */
+  rateRewardPoints: number;
+}
+
+export const DEFAULT_REWARDS_SETTINGS: RewardsSettings = {
+  pointsToCurrency: 1,
+  referralRewardPoints: 500,
+  rateRewardPoints: 50,
+};
+
 /**
  * The app settings from GET /settings. Only the fields the app uses are mapped;
  * Add fields here and to the mapper in `api.ts` as web features adopt them.
@@ -94,6 +110,7 @@ export interface AppSettings {
   bookingTypes?: Partial<Record<BookingType, boolean>>;
   priceFilterRange?: PriceFilterRange;
   mapDefaultPosition?: MapDefaultPosition;
+  rewards: RewardsSettings;
 }
 
 /** What every page needs from the settings: the contact details and the site links. */

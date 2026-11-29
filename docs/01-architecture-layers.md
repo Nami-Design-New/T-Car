@@ -153,8 +153,11 @@ already does conceptually through `walletService.getBankAccounts()`.
 - Component props live **next to the component** (`interface Props` in the same
   file). Delete `RentalTabsProps`, `MapLocationModalProps`, and the other prop
   interfaces from the global types.
-- API DTOs (the backend's shape) stay in `services/*.api.ts` and are mapped to
-  models there. UI code never sees raw DTOs.
+- API DTO types (the backend's shape) stay in `features/*/api.ts` and are
+  mapped to models there. API responses are trusted to match the declared
+  shape; do not add runtime envelope or DTO shape guards. Keep field-specific
+  sanitization and business validation at the API boundary. UI code never sees
+  raw DTOs.
 - Keep `types/` only for truly global types (for example `Locale`), or remove
   it.
 
@@ -295,7 +298,7 @@ change. Each item says why.
 
    ```
    features/<x>/
-     api.ts        interface, http implementation, wire DTOs, guards, DTO → model
+     api.ts        interface, http implementation, wire DTOs, DTO → model
      api.mock.ts   the mock, used by tests only
    ```
 
