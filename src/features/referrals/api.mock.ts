@@ -47,6 +47,9 @@ export const MOCK_REFERRAL_HISTORY: ReferralHistory = {
   },
 };
 
+export const MOCK_REWARD_CONDITION =
+  "<p>Points are added after your friend completes their first booking.</p>";
+
 const delay = (ms = 160) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Mock only: this test id reproduces an unavailable referrals service response. */
@@ -107,5 +110,10 @@ export const referralsMock: ReferralsApi = {
     return code === MOCK_REFERRAL_PROGRAM.code
       ? { valid: true, inviterName: MOCK_INVITER_NAME }
       : { valid: false };
+  },
+
+  async getRewardCondition() {
+    await delay();
+    return MOCK_REWARD_CONDITION;
   },
 };

@@ -114,6 +114,7 @@ export default function CarBookingCard({
     if (next === "closed") {
       setBooking(null);
       setDraft(null);
+      setDraftBeforeCoupon(null);
     }
     setFlow({ step: next });
   };
@@ -124,6 +125,10 @@ export default function CarBookingCard({
   const errorMessage = useErrorMessage();
   const [booking, setBooking] = useState<BookingDetails | null>(null);
   const [draft, setDraft] = useState<Order | null>(null);
+  // The draft as created, before any coupon; restored by "remove coupon".
+  const [draftBeforeCoupon, setDraftBeforeCoupon] = useState<Order | null>(
+    null,
+  );
   const isPickupPointBooking =
     bookingContext.bookingType === "airport" ||
     bookingContext.bookingType === "station";
@@ -142,6 +147,7 @@ export default function CarBookingCard({
     if (!result.ok) return result;
     setBooking(details);
     setDraft(result.data);
+    setDraftBeforeCoupon(null);
     setStep("confirm");
     return ok(undefined);
   };
@@ -335,9 +341,20 @@ export default function CarBookingCard({
             const result = fromActionResult(await applyCouponAction(draft.id, code));
             if (!result.ok) return result;
             const updatedDraft = { ...draft, ...result.data };
+            // Keep the prices from before the first coupon so "remove" can
+            // restore them locally (no remove-coupon endpoint).
+            setDraftBeforeCoupon((previous) => previous ?? draft);
             setDraft(updatedDraft);
             return ok(updatedDraft, result.message);
           }}
+          onRemoveCoupon={
+            draftBeforeCoupon
+              ? () => {
+                  setDraft(draftBeforeCoupon);
+                  setDraftBeforeCoupon(null);
+                }
+              : undefined
+          }
           selectedAddons={selectedAddons}
         />
       )}

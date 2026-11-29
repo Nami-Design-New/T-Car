@@ -241,3 +241,26 @@ describe("referralsApi.checkCode", () => {
     await expect(referralsApi.checkCode("TCAR-T2FZ")).rejects.toBe(error);
   });
 });
+
+describe("referralsApi.getRewardCondition", () => {
+  it("requests /referal-reword-condition and returns the sanitized content", async () => {
+    get.mockResolvedValueOnce(
+      envelope({
+        id: 1,
+        type: "user",
+        content: '<p onclick="x()">Reward terms</p><script>alert(1)</script>',
+      }),
+    );
+
+    await expect(referralsApi.getRewardCondition()).resolves.toBe(
+      "<p>Reward terms</p>",
+    );
+    expect(get).toHaveBeenCalledWith("/referal-reword-condition");
+  });
+
+  it("returns an empty string when the content is missing", async () => {
+    get.mockResolvedValueOnce(envelope({ id: 1, type: "user", content: null }));
+
+    await expect(referralsApi.getRewardCondition()).resolves.toBe("");
+  });
+});

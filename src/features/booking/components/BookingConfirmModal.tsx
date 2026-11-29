@@ -41,6 +41,8 @@ interface Props {
   booking: BookingDetails;
   draft?: Order;
   onApplyCoupon?: (code: string) => Promise<Result<Order>>;
+  /** Restores the pre-coupon draft locally (no endpoint). */
+  onRemoveCoupon?: () => void;
   selectedAddons?: { id: string; title: string; price: number }[];
 }
 
@@ -59,6 +61,7 @@ export default function BookingConfirmModal({
   booking,
   draft,
   onApplyCoupon,
+  onRemoveCoupon,
   selectedAddons = [],
 }: Props) {
   const t = useTranslations("booking.confirm");
@@ -97,6 +100,12 @@ export default function BookingConfirmModal({
     } finally {
       setApplyingCoupon(false);
     }
+  };
+  const removeCoupon = () => {
+    if (!onRemoveCoupon || applyingCoupon) return;
+    onRemoveCoupon();
+    setCouponCode("");
+    setCouponError(null);
   };
   const {
     register,
@@ -265,6 +274,7 @@ export default function BookingConfirmModal({
                         id="booking-coupon"
                         type="text"
                         value={couponCode}
+                        readOnly={couponApplied && Boolean(onRemoveCoupon)}
                         maxLength={50}
                         onChange={(event) => {
                           setCouponCode(event.target.value);
@@ -283,6 +293,15 @@ export default function BookingConfirmModal({
                         }
                         className="min-w-0 flex-1 appearance-none border-0 bg-transparent px-2 text-start text-base text-text-primary shadow-none outline-none placeholder:text-text-subtle focus:border-0 focus:outline-none focus:ring-0"
                       />
+                      {couponApplied && onRemoveCoupon && (
+                        <button
+                          type="button"
+                          onClick={removeCoupon}
+                          className="h-11 shrink-0 rounded-full border border-status-error bg-transparent px-4 text-base text-status-error hover:bg-status-error/10"
+                        >
+                          {t("removeCoupon")}
+                        </button>
+                      )}
                       <Button
                         type="button"
                         onClick={applyCoupon}

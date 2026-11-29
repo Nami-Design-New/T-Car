@@ -4,6 +4,7 @@ import type { ApiEnvelope } from "@/services/http/envelope";
 import { publicServerHttp, serverHttp } from "@/services/http/server";
 import { AppError } from "@/shared/lib/errors";
 import { apiCount, apiData, apiId, apiList, apiObject, apiPage, apiText } from "@/shared/lib/api-values";
+import { sanitizeBackendHtml } from "@/shared/lib/sanitizeHtml";
 import type {
   ReferralCodeCheck,
   ReferralHistory,
@@ -16,6 +17,8 @@ export interface ReferralsApi {
   getHistory(userId: string, page: number): Promise<ReferralHistory>;
   /** Checks a friend's code during sign-up (no session). Expects it normalized. */
   checkCode(code: string): Promise<ReferralCodeCheck>;
+  /** The invite reward terms as sanitized HTML; empty when none are set. */
+  getRewardCondition(): Promise<string>;
 }
 
 async function getProgram(): Promise<ReferralProgram> {
@@ -90,8 +93,17 @@ async function checkCode(code: string): Promise<ReferralCodeCheck> {
   }
 }
 
+async function getRewardCondition(): Promise<string> {
+  const response = await serverHttp.get<ApiEnvelope<unknown>>(
+    "/referal-reword-condition",
+  );
+  const data = apiData(response);
+  return sanitizeBackendHtml(apiText(data.content));
+}
+
 export const referralsApi: ReferralsApi = {
   getProgram,
   getHistory,
   checkCode,
+  getRewardCondition,
 };

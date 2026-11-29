@@ -16,12 +16,15 @@ type ReferralsPageProps = {
   program: ReferralProgram;
   /** Invite reward from GET /settings (`referal_reword_value`). */
   rewardPoints: number;
+  /** Sanitized terms HTML from GET /referal-reword-condition. */
+  termsHtml?: string;
 };
 
 /** "Invite a friend": the invite code, how to share it, and how the reward works. */
 export default function ReferralsPage({
   program,
   rewardPoints,
+  termsHtml,
 }: ReferralsPageProps) {
   const t = useTranslations("account.referrals");
   const [dialog, setDialog] = useState<"share" | "terms" | null>(null);
@@ -72,6 +75,7 @@ export default function ReferralsPage({
         open={dialog === "terms"}
         onClose={() => setDialog(null)}
         rewardPoints={rewardPoints}
+        termsHtml={termsHtml}
       />
     </section>
   );

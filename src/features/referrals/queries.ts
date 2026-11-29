@@ -15,6 +15,11 @@ export function getReferralProgram(): Promise<ReferralProgram> {
   });
 }
 
+/** The invite reward terms (sanitized HTML); empty when none are set. */
+export function getReferralRewardCondition(): Promise<string> {
+  return protectedRead(() => referralsApi.getRewardCondition());
+}
+
 export function getReferralHistory(page = 1): Promise<ReferralHistory> {
   return protectedRead(async () => {
     const session = await auth();
