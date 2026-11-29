@@ -101,4 +101,22 @@ describe("ReferralsPage", () => {
     await user.click(within(dialog).getByRole("button", { name: "Got it" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+
+  it("shows the backend terms instead of the static list when provided", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(
+      <ReferralsPage
+        program={program}
+        rewardPoints={rewardPoints}
+        termsHtml="<p>Backend reward terms</p>"
+      />,
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Invite reward terms" }),
+    );
+
+    const dialog = screen.getByRole("dialog", { name: "Invite reward terms" });
+    expect(within(dialog).getByText("Backend reward terms")).toBeInTheDocument();
+    expect(within(dialog).queryAllByRole("listitem")).toHaveLength(0);
+  });
 });

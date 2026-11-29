@@ -793,6 +793,12 @@ tests, and build pass; on `next start` the code check returns valid for the
 live code and invalid for unknown or malformed codes. Whether `/complete-profile`
 re-validates the code is open (backend ask B11).
 
+**Rewards API, referral terms (2026-11-29), done:** The invite reward terms
+dialog reads `GET /referal-reword-condition` (`data.content`, HTML) through
+`serverHttp`, sanitized on the server with `sanitizeBackendHtml`, and renders
+it with `HtmlContent`. When the content is empty the dialog keeps the static
+`termsDialog.items` list. Typecheck, lint, tests, and build pass.
+
 **Rewards API, fraction R5 (2026-11-25), done:** The points page reads live
 `GET /points` with an API filter and ten-item pages. The URL selects all,
 earned, or used activity; later pages load on scroll. Transaction titles come
