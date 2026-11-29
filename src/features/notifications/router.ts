@@ -30,6 +30,19 @@ export interface NotificationDestination {
   requiresAuth: boolean;
 }
 
+/**
+ * The closed booking whose earned points to show, if any: only
+ * `booking_closed` with a numeric order id (a refund close does not show it).
+ */
+export function bookingRewardOrderId({
+  action,
+  orderId,
+}: NotificationPayload): string | null {
+  const normalized = action?.trim().toLowerCase();
+  const validOrderId = orderId !== null && /^\d+$/.test(orderId);
+  return normalized === "booking_closed" && validOrderId ? orderId : null;
+}
+
 /** Never trusts an FCM/data payload: unknown or incomplete data stays safe. */
 export function notificationDestination({
   action,

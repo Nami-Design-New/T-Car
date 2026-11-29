@@ -1,5 +1,6 @@
 import { getLocale } from "next-intl/server";
 import type {
+  BookingReward,
   RewardCard,
   RewardCardsData,
   RewardCatalogData,
@@ -184,6 +185,10 @@ const MOCK_FAILURE_USER_ID = "rewards-failure";
  * the catalog (tests send it straight to `redeem`).
  */
 const MOCK_FAILURE_ITEM_ID = "discount-failure";
+/** Mock only: booking `999` is not the customer's (E13 answers 404 -> `null`). */
+const MOCK_UNKNOWN_ORDER_ID = "999";
+/** Mock only: booking `0` earned nothing (`earnedPoints: 0`). */
+const MOCK_NO_REWARD_ORDER_ID = "0";
 type MockCatalogItem = RewardCatalogItem & { code: string };
 // The 300 SAR card costs more than the mock balance (4,000), so the catalog
 // always shows one card the API flags as unaffordable and `redeem` answers it
@@ -377,5 +382,20 @@ export const rewardsMock: RewardsApi = {
       balanceAfter: balance - item.pointsCost,
       tierPoints,
     } satisfies RewardRedemptionData);
+  },
+  async getBookingReward(userId, orderId) {
+    await delay();
+    if (userId === MOCK_FAILURE_USER_ID) {
+      throw new AppError("network", "rewards.unavailable");
+    }
+    if (!/^\d+$/.test(orderId) || orderId === MOCK_UNKNOWN_ORDER_ID) {
+      return null;
+    }
+    const { tierPoints, balance } = MOCK_POINTS_SUMMARY;
+    return {
+      earnedPoints: orderId === MOCK_NO_REWARD_ORDER_ID ? 0 : 200,
+      tierPoints,
+      balance,
+    } satisfies BookingReward;
   },
 };

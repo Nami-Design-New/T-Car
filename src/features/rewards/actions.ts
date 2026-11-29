@@ -13,6 +13,7 @@ import {
 } from "@/shared/lib/result";
 import {
   REWARD_CARD_FILTERS,
+  type BookingReward,
   type RewardCard,
   type RewardCardFilter,
   type RewardRedemptionData,
@@ -84,6 +85,29 @@ export async function getRedemptionQuoteAction(
     );
   } catch (error) {
     reportError(error, { scope: "rewards.quote" });
+    return toActionResult(fail(error));
+  }
+}
+
+/**
+ * E13 for the booking-complete dialog, shown even when the booking earned 0
+ * points. `null` when the order is unknown or not the customer's (404), so
+ * the client shows nothing.
+ */
+export async function getBookingRewardAction(
+  orderId: string,
+): Promise<ActionResult<BookingReward | null>> {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) throw new AppError("unauthorized");
+    if (typeof orderId !== "string" || !/^\d{1,20}$/.test(orderId)) {
+      throw new AppError("validation");
+    }
+    return toActionResult(
+      ok(await rewardsApi.getBookingReward(session.user.id, orderId)),
+    );
+  } catch (error) {
+    reportError(error, { scope: "rewards.bookingReward" });
     return toActionResult(fail(error));
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { notificationDestination } from "./router";
+import { bookingRewardOrderId, notificationDestination } from "./router";
 
 describe("notificationDestination", () => {
   it.each([
@@ -49,5 +49,26 @@ describe("notificationDestination", () => {
     expect(notificationDestination(payload).path).toBe(
       "/account/notifications",
     );
+  });
+});
+
+describe("bookingRewardOrderId", () => {
+  it("shows the earned points for a closed booking", () => {
+    expect(
+      bookingRewardOrderId({ action: "booking_closed", orderId: "304" }),
+    ).toBe("304");
+    expect(
+      bookingRewardOrderId({ action: " BOOKING_CLOSED ", orderId: "304" }),
+    ).toBe("304");
+  });
+
+  it.each([
+    { action: "booking_closed_with_refund", orderId: "304" },
+    { action: "booking_accepted", orderId: "304" },
+    { action: "booking_closed", orderId: null },
+    { action: "booking_closed", orderId: "invalid" },
+    { action: null, orderId: "304" },
+  ])("does not show it for %o", (payload) => {
+    expect(bookingRewardOrderId(payload)).toBeNull();
   });
 });
