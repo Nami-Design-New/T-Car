@@ -2,16 +2,20 @@
 
 import { useCallback } from "react";
 import { useTopLoader } from "nextjs-toploader";
-import { useRouter } from "@/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { notificationDestination, type NotificationPayload } from "../router";
 
 /** Client router shared by notification rows and Firebase message taps. */
 export function useNotificationRouter(signedIn: boolean) {
   const router = useRouter();
   const loader = useTopLoader();
+  const pathname = usePathname();
   return useCallback(
     (payload: NotificationPayload) => {
       const destination = notificationDestination(payload);
+      // Already on the destination (e.g. a row with no target on the
+      // notifications page): pushing it again would only reload the page.
+      if (destination.path === pathname) return;
       // NextTopLoader observes clicks, but `router.push()` needs an explicit start.
       loader.start();
       if (!signedIn && destination.requiresAuth) {
@@ -22,6 +26,6 @@ export function useNotificationRouter(signedIn: boolean) {
       }
       router.push(destination.path);
     },
-    [loader, router, signedIn],
+    [loader, pathname, router, signedIn],
   );
 }
