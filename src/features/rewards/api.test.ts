@@ -505,3 +505,50 @@ describe("rewardsApi live package reads", () => {
     expect(post).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("rewardsApi booking-complete points (E13)", () => {
+  beforeEach(() => {
+    get.mockReset();
+  });
+
+  it("maps the earned points and both balances", async () => {
+    get.mockResolvedValueOnce(
+      envelope({
+        order_id: 304,
+        earned_points: 200,
+        level_points: 5000,
+        can_replaced_points: 4500,
+      }),
+    );
+    await expect(rewardsApi.getBookingReward("user-1", "304")).resolves.toEqual(
+      { earnedPoints: 200, tierPoints: 5000, balance: 4500 },
+    );
+    expect(get).toHaveBeenCalledWith("/booking/304/complete-booking-rewords");
+  });
+
+  it("defaults missing or changed fields to 0", async () => {
+    get.mockResolvedValueOnce(envelope({ earned_points: "x" }));
+    await expect(rewardsApi.getBookingReward("user-1", "304")).resolves.toEqual(
+      { earnedPoints: 0, tierPoints: 0, balance: 0 },
+    );
+  });
+
+  it("maps 404 to null and skips malformed order ids", async () => {
+    get.mockRejectedValueOnce(new AppError("not_found", undefined, 404));
+    await expect(
+      rewardsApi.getBookingReward("user-1", "999"),
+    ).resolves.toBeNull();
+    await expect(
+      rewardsApi.getBookingReward("user-1", "../x"),
+    ).resolves.toBeNull();
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it("propagates other failures", async () => {
+    const error = new AppError("network");
+    get.mockRejectedValueOnce(error);
+    await expect(rewardsApi.getBookingReward("user-1", "304")).rejects.toBe(
+      error,
+    );
+  });
+});

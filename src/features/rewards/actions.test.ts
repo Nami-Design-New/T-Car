@@ -2,19 +2,27 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "@/shared/lib/errors";
 import { fail, ok } from "@/shared/lib/result";
 import {
+  getBookingRewardAction,
   getRedemptionQuoteAction,
   getRewardCardsPageAction,
   redeemRewardAction,
 } from "./actions";
 
-const { authMock, redeemMock, cardsPageMock, quoteMock, reportErrorMock } =
-  vi.hoisted(() => ({
-    authMock: vi.fn(),
-    redeemMock: vi.fn(),
-    cardsPageMock: vi.fn(),
-    quoteMock: vi.fn(),
-    reportErrorMock: vi.fn(),
-  }));
+const {
+  authMock,
+  redeemMock,
+  cardsPageMock,
+  quoteMock,
+  bookingRewardMock,
+  reportErrorMock,
+} = vi.hoisted(() => ({
+  authMock: vi.fn(),
+  redeemMock: vi.fn(),
+  cardsPageMock: vi.fn(),
+  quoteMock: vi.fn(),
+  bookingRewardMock: vi.fn(),
+  reportErrorMock: vi.fn(),
+}));
 
 vi.mock("@/shared/lib/report", () => ({ reportError: reportErrorMock }));
 
@@ -24,6 +32,7 @@ vi.mock("./api", () => ({
     redeem: redeemMock,
     getCardsPage: cardsPageMock,
     getRedemptionQuote: quoteMock,
+    getBookingReward: bookingRewardMock,
   },
 }));
 
@@ -212,5 +221,58 @@ describe("redeemRewardAction", () => {
       error: { kind: "unknown" },
     });
     expect(reportErrorMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("getBookingRewardAction", () => {
+  beforeEach(() => {
+    authMock.mockReset();
+    bookingRewardMock.mockReset();
+    reportErrorMock.mockReset();
+    authMock.mockResolvedValue({ user: { id: "customer-1" } });
+  });
+
+  it("returns the booking's earned points", async () => {
+    const reward = { earnedPoints: 200, tierPoints: 5000, balance: 4500 };
+    bookingRewardMock.mockResolvedValue(reward);
+    await expect(getBookingRewardAction("304")).resolves.toEqual({
+      ok: true,
+      data: reward,
+    });
+    expect(bookingRewardMock).toHaveBeenCalledWith("customer-1", "304");
+  });
+
+  it("returns null for an unknown booking and keeps a 0-point booking", async () => {
+    bookingRewardMock.mockResolvedValueOnce(null);
+    await expect(getBookingRewardAction("999")).resolves.toEqual({
+      ok: true,
+      data: null,
+    });
+    const none = { earnedPoints: 0, tierPoints: 5000, balance: 4500 };
+    bookingRewardMock.mockResolvedValueOnce(none);
+    await expect(getBookingRewardAction("305")).resolves.toEqual({
+      ok: true,
+      data: none,
+    });
+  });
+
+  it("rejects a malformed id and a missing session, and reports failures", async () => {
+    await expect(getBookingRewardAction("../1")).resolves.toMatchObject({
+      ok: false,
+      error: { kind: "validation" },
+    });
+    authMock.mockResolvedValue(null);
+    await expect(getBookingRewardAction("304")).resolves.toMatchObject({
+      ok: false,
+      error: { kind: "unauthorized" },
+    });
+    expect(bookingRewardMock).not.toHaveBeenCalled();
+    authMock.mockResolvedValue({ user: { id: "customer-1" } });
+    bookingRewardMock.mockRejectedValue(new AppError("network"));
+    await expect(getBookingRewardAction("304")).resolves.toMatchObject({
+      ok: false,
+      error: { kind: "network" },
+    });
+    expect(reportErrorMock).toHaveBeenCalledTimes(3);
   });
 });

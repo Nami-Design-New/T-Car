@@ -1,17 +1,16 @@
 "use client";
 
-import { useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { FiCheck } from "react-icons/fi";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/shared/ui/Button";
 import { Dialog } from "@/shared/ui/Dialog";
+import type { BookingReward } from "../model";
+
 interface Props {
-  reward: {
-    earnedPoints: number;
-    tierPoints: number;
-    balance: number;
-  };
+  reward: BookingReward;
+  open: boolean;
+  onClose: () => void;
 }
 
 const confetti = [
@@ -27,8 +26,7 @@ const confetti = [
   "bottom-2 start-1/3 h-1 w-2.5 -rotate-12 bg-blue-500",
 ];
 
-export default function BookingRewardDialog({ reward }: Props) {
-  const [open, setOpen] = useState(true);
+export default function BookingRewardDialog({ reward, open, onClose }: Props) {
   const t = useTranslations("bookingReward");
   const format = useFormatter();
   const earned = format.number(reward.earnedPoints);
@@ -36,8 +34,8 @@ export default function BookingRewardDialog({ reward }: Props) {
   return (
     <Dialog
       open={open}
-      onClose={() => setOpen(false)}
-      size="sm"
+      onClose={onClose}
+      size="md"
       className="gap-4! bg-[#f0f6ff]! p-4! max-[575px]:h-dvh max-[575px]:max-h-none max-[575px]:w-screen max-[575px]:max-w-none max-[575px]:rounded-none"
     >
       <Dialog.Header>
@@ -69,7 +67,7 @@ export default function BookingRewardDialog({ reward }: Props) {
           </Dialog.Description>
         </div>
         <div className="flex justify-center gap-3">
-          <div className="rounded-2xl border border-neutral-200 bg-white p-3 text-end">
+          <div className="rounded-lg border border-neutral-200 bg-white p-3 text-end">
             <p className="m-0 text-xs text-neutral-500">
               <span className="me-1 inline-block size-2 rounded-full bg-blue-500" />
               {t("redeemable")}
@@ -78,7 +76,7 @@ export default function BookingRewardDialog({ reward }: Props) {
               +{earned}
             </strong>
           </div>
-          <div className="rounded-2xl border border-neutral-200 bg-white p-3 text-end">
+          <div className="rounded-lg border border-neutral-200 bg-white p-3 text-end">
             <p className="m-0 text-xs text-neutral-500">
               <span className="me-1 inline-block size-2 rounded-full bg-green-600" />
               {t("tier")}
@@ -88,7 +86,7 @@ export default function BookingRewardDialog({ reward }: Props) {
             </strong>
           </div>
         </div>
-        <p className="m-0 flex w-full flex-col rounded-xl border border-neutral-200 bg-white p-3 text-center text-sm">
+        <p className="m-0 flex w-full flex-col rounded-lg border border-neutral-200 bg-white p-3 text-center text-sm">
           <strong className="text-blue-500">
             {t("tierBalance", { points: format.number(reward.tierPoints) })}
           </strong>

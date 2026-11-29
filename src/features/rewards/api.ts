@@ -8,6 +8,7 @@ import { apiCount, apiData, apiList, apiObject, apiPage, apiText } from "@/share
 import { fail, ok, type Result } from "@/shared/lib/result";
 import {
   REWARD_CARD_FILTERS,
+  type BookingReward,
   type RewardCard,
   type RewardCardFilter,
   type RewardCardsData,
@@ -40,6 +41,11 @@ export interface RewardsApi {
     userId: string,
     itemId: string,
   ): Promise<Result<RewardRedemptionData>>;
+  /** `null` for a malformed or unknown order (E13 answers 404). */
+  getBookingReward(
+    userId: string,
+    orderId: string,
+  ): Promise<BookingReward | null>;
 }
 
 interface PackageDto {
@@ -449,6 +455,32 @@ async function getTier(
   }
 }
 
+/** E13 `data: { order_id, earned_points, level_points, can_replaced_points }`. */
+export function mapBookingRewardResponse(response: unknown): BookingReward {
+  const dto = apiData(response);
+  return {
+    earnedPoints: apiCount(dto.earned_points),
+    tierPoints: apiCount(dto.level_points),
+    balance: apiCount(dto.can_replaced_points),
+  };
+}
+
+async function getBookingReward(
+  _userId: string,
+  orderId: string,
+): Promise<BookingReward | null> {
+  if (!/^\d+$/.test(orderId)) return null;
+  try {
+    const response = await serverHttp.get<ApiEnvelope<unknown>>(
+      `/booking/${encodeURIComponent(orderId)}/complete-booking-rewords`,
+    );
+    return mapBookingRewardResponse(response);
+  } catch (error) {
+    if (error instanceof AppError && error.kind === "not_found") return null;
+    throw error;
+  }
+}
+
 export const rewardsApi: RewardsApi = {
   getHome,
   getSummary,
@@ -458,4 +490,5 @@ export const rewardsApi: RewardsApi = {
   getCatalog,
   getRedemptionQuote,
   redeem,
+  getBookingReward,
 };

@@ -81,6 +81,14 @@ export interface RewardCatalogData {
   items: RewardCatalogItem[];
 }
 
+/** E13: the points one completed booking earned, and the balances after it. */
+export interface BookingReward {
+  /** Booking reward plus rating reward; 0 when the booking earned nothing. */
+  earnedPoints: number;
+  tierPoints: number;
+  balance: number;
+}
+
 export interface RewardRedemptionData {
   card: RewardCard;
   pointsCost: number;

@@ -9,6 +9,7 @@ import { getSavedLocation } from "@/features/account/queries";
 import { getHomeContent } from "@/features/home/queries";
 import { UserLocationSync } from "@/features/location";
 import { NotificationsPushListener } from "@/features/notifications";
+import { BookingRewardHost } from "@/features/rewards";
 import { getUnreadNotificationCount } from "@/features/notifications/queries";
 import { SiteLinksSync } from "@/features/settings";
 import { getSiteSettings } from "@/features/settings/queries";
@@ -120,6 +121,7 @@ export default async function RootLayout({
             <LocaleNavigationGate>
               {!signedIn && <GuestLocationRequest />}
               {signedIn && <NotificationsPushListener locale={locale} />}
+              {signedIn && <BookingRewardHost />}
               <Header
                 hasSession={signedIn}
                 signedIn={signedIn}
