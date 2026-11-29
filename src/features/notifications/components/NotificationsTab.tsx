@@ -5,12 +5,12 @@ import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { FiTrash2 } from "react-icons/fi";
 import { useRouter } from "@/i18n/navigation";
-import { cn } from "@/shared/lib/cn";
 import { IMAGES } from "@/shared/config/assets";
 import { useErrorMessage } from "@/shared/hooks/useErrorMessage";
 import { useNotify } from "@/shared/hooks/useNotify";
 import { usePaginatedList } from "@/shared/hooks/usePaginatedList";
 import { useNotificationRouter } from "../hooks/useNotificationRouter";
+import { useNotificationStore } from "../notificationStore";
 import type { Page } from "@/shared/lib/pagination";
 import { fromActionResult, type ActionResult } from "@/shared/lib/result";
 import { Button } from "@/shared/ui/Button";
@@ -38,6 +38,15 @@ export default function NotificationsTab({ initialPage }: Props) {
   const [optimisticallyDeleted, setOptimisticallyDeleted] = useState<
     Set<string>
   >(() => new Set());
+  const [optimisticallyRead, setOptimisticallyRead] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const decrementUnreadCount = useNotificationStore(
+    (state) => state.decrementUnreadCount,
+  );
+  const incrementUnreadCount = useNotificationStore(
+    (state) => state.incrementUnreadCount,
+  );
   const fetchPage = useCallback(
     async (page: number) =>
       fromActionResult(await getNotificationsAction(page)),
@@ -82,14 +91,51 @@ export default function NotificationsTab({ initialPage }: Props) {
         }).format(date);
   };
 
-  const unread = notifications.items.some((notification) => !notification.read);
+  const isRead = (notification: AppNotification) =>
+    notification.read || optimisticallyRead.has(notification.id);
+
+  const unread = notifications.items.some(
+    (notification) => !isRead(notification),
+  );
+
+  const forgetOptimisticRead = (id: string) =>
+    setOptimisticallyRead((current) => {
+      const next = new Set(current);
+      next.delete(id);
+      return next;
+    });
+
+  /**
+   * Optimistic: the row and the bell update at once, with no list or route
+   * refresh. The row usually navigates away; a failure rolls the row back
+   * (if still mounted) and the bell count, and shows the error toast.
+   */
+  const markReadOptimistically = async (notification: AppNotification) => {
+    setOptimisticallyRead((current) => new Set(current).add(notification.id));
+    decrementUnreadCount();
+    const rollback = () => {
+      forgetOptimisticRead(notification.id);
+      incrementUnreadCount();
+    };
+    try {
+      const result = fromActionResult(
+        await markNotificationReadAction(notification.id),
+      );
+      if (result.ok) return;
+      rollback();
+      notify.error(
+        result.error.kind === "validation" && result.error.serverMessage
+          ? result.error.serverMessage
+          : errorMessage(result.error),
+      );
+    } catch (error) {
+      rollback();
+      notify.error(errorMessage(error));
+    }
+  };
 
   const markReadOnClick = (notification: AppNotification) => {
-    if (!notification.read && pending === null) {
-      void run(`read-${notification.id}`, () =>
-        markNotificationReadAction(notification.id),
-      );
-    }
+    if (!isRead(notification)) void markReadOptimistically(notification);
     handleNotificationTap(notification);
   };
 
@@ -205,13 +251,10 @@ export default function NotificationsTab({ initialPage }: Props) {
                   </span>
                 </button>
                 <div className="flex min-h-full shrink-0 flex-col items-center justify-between gap-1">
-                  {n.read ? null : (
+                  {isRead(n) ? null : (
                     <span
-                      className={cn(
-                        "bg-action-primary mt-3 size-2 grow rounded-full",
-                        n.read && "bg-stroke-heavy",
-                      )}
-                      aria-label={n.read ? undefined : t("unread")}
+                      className="bg-action-primary mt-3 size-2 grow rounded-full"
+                      aria-label={t("unread")}
                     />
                   )}
                   <Button
