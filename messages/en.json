@@ -257,10 +257,22 @@
       "copied": "Code copied",
       "copyFailed": "Copying is not available in this browser. Select the code and copy it.",
       "empty": {
-        "all": { "title": "No cards yet", "description": "Redeem points to get a discount card." },
-        "active": { "title": "No active cards", "description": "Your active discount cards will appear here." },
-        "used": { "title": "No used cards", "description": "Cards you use on bookings will appear here." },
-        "expired": { "title": "No expired cards", "description": "Expired discount cards will appear here." }
+        "all": {
+          "title": "No cards yet",
+          "description": "Redeem points to get a discount card."
+        },
+        "active": {
+          "title": "No active cards",
+          "description": "Your active discount cards will appear here."
+        },
+        "used": {
+          "title": "No used cards",
+          "description": "Cards you use on bookings will appear here."
+        },
+        "expired": {
+          "title": "No expired cards",
+          "description": "Expired discount cards will appear here."
+        }
       }
     },
     "catalog": {
@@ -1016,7 +1028,7 @@
     "sidebar": {
       "priceDetails": "Price details",
       "price": "Price",
-      "deliveryFee": "Delivery fee",
+      "deliveryFee": "Delivery & return fee ",
       "serviceFee": "Service fee",
       "tammFee": "Tamm fee",
       "discount": "Discount",
@@ -1091,7 +1103,7 @@
       "priceDetails": "Price details",
       "carPrice": "Car price",
       "services": "Additional services",
-      "deliveryFee": "Delivery fee",
+      "deliveryFee": "Delivery & return fee ",
       "serviceFee": "Service fee",
       "completionFee": "Completion fee",
       "discount": "Discount",
@@ -1224,7 +1236,7 @@
       "days": "Number of days",
       "day": "days",
       "subtotal": "Subtotal",
-      "deliveryFee": "Delivery fee",
+      "deliveryFee": "Delivery & return fee ",
       "serviceFee": "Service fee",
       "completionFee": "Tamm fee",
       "discount": "Discount",
