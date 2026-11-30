@@ -21,6 +21,7 @@ steps.
 | 7   | [Images and assets](07-images-and-assets.md)             | Where each image lives (`public/icons`, `public/images`, backend URLs), and how it is referenced          |
 | 8   | [Styles: compile from SCSS](08-styles-and-scss.md)       | How stylesheets are built: SCSS sources compiled by Next, no committed CSS                                |
 | 9   | [Form control and validation](09-form-validation.md)     | Which inputs use React Hook Form + Zod, which do not, and where the server remains authoritative          |
+| -   | [System overview](system-overview.md)                    | Start here: the parts of the system, who talks to whom, and the flow of a page load, a write, and a sign-in |
 | -   | [Tailwind CSS 4.3 migration](09-tailwind-migration.md)   | Proposed replacement for the current SCSS styling layer                                                   |
 | -   | [Account routes flow](account-routes-flow.md)            | How account layouts, pages, `children`, and route boundaries compose                                      |
 | -   | [Wallet API integration plan](api/wallet-api.md)         | Observed wallet endpoint responses, DTOs, open backend asks, and integration fractions                    |
